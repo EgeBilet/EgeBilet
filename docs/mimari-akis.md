@@ -1,6 +1,6 @@
 # EgeBilet mimari akış dokümanı
 
-Tarih: 24 Aralık 2026 · İş listesi: [is-listesi.md](is-listesi.md)
+İş listesi: [is-listesi.md](is-listesi.md)
 
 ## Amaç ve kapsam
 
@@ -79,7 +79,7 @@ Order servisi yalnızca aşağıdaki geçişleri yapar. Tabloda olmayan her duru
 | `PENDING` | `ReservationExpired` | - | `CANCELLED` |
 | `AWAITING_PAYMENT` | `PaymentSucceeded` | `ConfirmTicket` | `PAID` |
 | `AWAITING_PAYMENT` | `PaymentFailed` | `ReleaseTicket` | `CANCELLED` |
-| `AWAITING_PAYMENT` | `ReservationExpired` | - | `CANCELLED` |
+| `AWAITING_PAYMENT` | `ReservationExpired` | `CancelPayment` | `CANCELLED` |
 | `PAID` | `TicketIssued` | `OrderCompleted` | `COMPLETED` |
 | `PAID` | `ConfirmationFailed` | `RefundPayment` | `REFUND_PENDING` |
 | `PAID` | `ReservationExpired` | - (`ConfirmTicket` cevabı beklenir) | `PAID` |
@@ -90,8 +90,41 @@ Order servisi yalnızca aşağıdaki geçişleri yapar. Tabloda olmayan her duru
 - **Telafi adımları:** `ReleaseTicket` ve `RefundPayment`. İkisi de tekrar çağrılınca ek etki yaratmaz.
 - **İade başarısız olursa:** Payment tekrar dener, sipariş `REFUND_PENDING` kalır.
 - **Bilet durumu:** `AVAILABLE → RESERVED → SOLD`; bırakma veya süre dolmasıyla tekrar `AVAILABLE`.
+- **Ödeme oturumunu kapatma:** `CancelPayment` gelince Payment sağlayıcıdaki oturumu kapatır ve session ucu `404` döner. Ödeme zaten alınmışsa bir şey yapmaz; `PaymentSucceeded` iade yolunu başlatır. `expiresAt` geçmiş bir `CreatePayment` için oturum açılmaz.
 
-**Ödünleşim:** Newman, saga birden fazla ekibe yayıldığında choreography'yi tercih eder. Biz akışı tek yerden okuyup iki haftada hata ayıklayabilmek için orchestration seçiyoruz. Risk, iş kurallarının Order'da toplanmasıdır; bu yüzden Order yalnızca sırayı yönetir.
+### Takılan siparişler
+
+Bir mesaj dead-letter'a düşerse sipariş ara durumda kalabilir. Order'daki `@Scheduled` görev dakikada bir bu siparişleri bulur. Bu geçişler durum tablosuna ektir; komutlar outbox ile gönderilir.
+
+| Durum | Ne zaman takılmış sayılır | Gönderilen | Yeni durum |
+| --- | --- | --- | --- |
+| `PENDING` | 2 dakikadır değişmedi | `ReleaseTicket` | `CANCELLED` (`reason`: `TIMEOUT`) |
+| `AWAITING_PAYMENT` | `expiresAt` üzerinden 2 dakika geçti | `ReleaseTicket`, `CancelPayment` | `CANCELLED` (`reason`: `RESERVATION_EXPIRED`) |
+| `PAID` | son komuttan bu yana 1 dakika geçti | `ConfirmTicket` (yeniden) | `PAID` |
+| `REFUND_PENDING` | son komuttan bu yana 1 dakika geçti | `RefundPayment` (yeniden) | `REFUND_PENDING` |
+
+Yeniden gönderim sonuç gelene kadar sürer; 5 denemeden sonra `WARN` logu yazılır.
+
+### Komutların tekrarlanması
+
+Yeniden gönderilen komut yeni bir `messageId` taşır, bu yüzden tüketiciler komutları `orderId` üzerinden de tekilleştirir. Tekrar gelen komut ikinci bir etki yaratmaz, ilk sonucun olayını yeniden yayınlar (`ReleaseTicket` ve `CancelPayment` olay üretmez).
+
+| Komut | Tekrar gelirse |
+| --- | --- |
+| `ReserveTicket` | Aynı `TicketReserved` veya `ReservationFailed` |
+| `ConfirmTicket` | Aynı bilet kodlarıyla `TicketIssued`; rezervasyon düşmüşse `ConfirmationFailed` |
+| `CreatePayment` | İkinci oturum açılmaz |
+| `RefundPayment` | İkinci iade yapılmaz, `PaymentRefunded` yeniden gönderilir |
+| `ReleaseTicket`, `CancelPayment` | Hiçbir şey yapılmaz |
+
+### Eşzamanlı güncelleme
+
+`ticket.events` ve `payment.events` arasında sıra garantisi yoktur.
+
+- **Order:** sipariş satırında iyimser kilit (`@Version`). Çakışan mesaj tekrar denenir ve güncel duruma göre işlenir; takılan sipariş görevi de aynı kurala uyar.
+- **Ticket:** onay, bırakma ve süre dolması rezervasyonu koşullu günceller (`WHERE status = 'RESERVED'`); yalnızca biri kazanır.
+
+**Ödünleşim:** Newman, saga birden fazla ekibe yayıldığında choreography'yi tercih eder. Biz akışı tek yerden okuyup kolay hata ayıklayabilmek için orchestration seçiyoruz. Risk, iş kurallarının Order'da toplanmasıdır; bu yüzden Order yalnızca sırayı yönetir.
 
 ## Mesaj sözleşmeleri (asenkron)
 
@@ -103,7 +136,8 @@ Servisler arasında senkron iş çağrısı yoktur (JWKS anahtarının alınmas�
 | `ReserveTicket` | Order → Ticket | orderId, userId, ticketTypeId, quantity |
 | `TicketReserved` | Ticket → Order | orderId, amount, currency, eventTitle, expiresAt |
 | `ReservationFailed` | Ticket → Order | orderId, reason |
-| `CreatePayment` | Order → Payment | orderId, userId, amount, currency |
+| `CreatePayment` | Order → Payment | orderId, userId, amount, currency, expiresAt |
+| `CancelPayment` | Order → Payment | orderId |
 | `PaymentSucceeded` | Payment → Order | orderId, paymentId |
 | `PaymentFailed` | Payment → Order | orderId, reason |
 | `ConfirmTicket` / `ReleaseTicket` | Order → Ticket | orderId |
@@ -133,7 +167,7 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 | `POST /events/{id}/ticket-types` | Ticket | etkinliğin organizatörü | name, price, currency, quantity | `201` id | `400`, `403`, `404` |
 | `POST /orders` | Order | `USER` | ticketTypeId, quantity; `Idempotency-Key` başlığı | `202` orderId, status | `400`, `401` |
 | `GET /orders/{id}` | Order | sipariş sahibi | - | `200` orderId, status, reason, amount, currency, eventTitle, expiresAt | `403`, `404` |
-| `GET /payments/{orderId}/session` | Payment | sipariş sahibi | - | `200` paymentUrl | `403`, `404` (henüz hazır değil) |
+| `GET /payments/{orderId}/session` | Payment | sipariş sahibi | - | `200` paymentUrl | `403`, `404` (henüz hazır değil veya kapatıldı) |
 | `POST /payments/webhook` | Payment | sağlayıcı imzası | sağlayıcıya özgü | `200` | `400` |
 | `GET /tickets/me` | Ticket | `USER` | - | `200` [ticketCode, eventTitle, ticketType] | `401` |
 
@@ -150,7 +184,7 @@ REST ve mesajlarda aynı biçim kullanılır.
 | `price`, `amount` | Kuruş cinsinden tam sayı (Java `long`), ondalık yok; `price` birim fiyat, `amount` sipariş toplamı | 150,50 TL → `15050` |
 | `currency` | ISO 4217 kodu; ilk sürümde yalnızca `TRY` | `"TRY"` |
 | `startsAt`, `expiresAt`, `occurredAt` | ISO-8601, UTC, sonda `Z` (Java `Instant`) | `"2027-01-15T17:00:00Z"` |
-| `quantity` | 1 veya büyük tam sayı | `2` |
+| `quantity` | 1 ile 10 arasında tam sayı; dışındaysa `400` | `2` |
 
 - Web fiyatı yalnızca gösterirken 100'e böler (`Intl.NumberFormat`); tarihi `Europe/Istanbul` ile gösterir, formdan alınan tarihi UTC'ye çevirir.
 - Sağlayıcı farklı biçim isterse dönüşümü yalnızca Payment yapar.
@@ -166,6 +200,7 @@ REST ve mesajlarda aynı biçim kullanılır.
 | `TICKET_TYPE_NOT_FOUND` | `ReservationFailed`, bilet türü yok | Bilet türü bulunamadı |
 | `PAYMENT_FAILED` | `PaymentFailed` | Ödeme alınamadı, tekrar deneyin |
 | `RESERVATION_EXPIRED` | `ReservationExpired` | Ödeme süresi doldu |
+| `TIMEOUT` | Sipariş `PENDING` durumunda takıldı | İşlem tamamlanamadı, tekrar deneyin |
 | `TICKET_UNAVAILABLE` | `ConfirmationFailed` | Bilet verilemedi, ücret iade ediliyor |
 
 - `reason` ilk yazıldığı gibi kalır; sonraki mesaj değiştirmez. Süre dolduktan sonra gelen ödemede sipariş `REFUND_PENDING`, neden `RESERVATION_EXPIRED` olur.
@@ -192,6 +227,8 @@ REST ve mesajlarda aynı biçim kullanılır.
 3. Kafka onayı gelince `sent_at` yazılır. Gönderim hata verirse sıra bozulmasın diye görev o turda durur.
 
 Teslim "en az bir kez"dir: aynı mesaj iki kez gidebilir, tüketiciler `messageId` ile eler.
+
+Tüketici tarafında `messageId` kaydı, durum değişikliği ve yeni `outbox` satırı **aynı veritabanı işleminde** yazılır.
 
 ### İşlenemeyen mesaj
 
@@ -225,7 +262,7 @@ Teslim "en az bir kez"dir: aynı mesaj iki kez gidebilir, tüketiciler `messageI
 - Token alanları: `sub` (userId), `email`, `role` (`USER` veya `ORGANIZER`).
 - Rol kayıt sırasında seçilir.
 - Gateway ve her servis token'ı JWKS ile doğrular; sahiplik kontrolünü servis yapar.
-- Webhook JWT yerine sağlayıcı imzasıyla doğrulanır.
+- Webhook JWT yerine sağlayıcı imzasıyla doğrulanır. Sağlayıcı `localhost` adresine istek atamaz; yerelde Stripe CLI (`stripe listen`) veya bir tünel kullanılır.
 - Kart bilgisi yalnızca sağlayıcının sayfasında girilir. Anahtarlar repoya yazılmaz.
 
 ## Hata senaryoları ve dayanıklılık
@@ -239,7 +276,7 @@ Teslim "en az bir kez"dir: aynı mesaj iki kez gidebilir, tüketiciler `messageI
 | Ödeme geldi, rezervasyon düşmüş | `ConfirmationFailed` veya iptal sonrası `PaymentSucceeded`, ardından `RefundPayment` | `REFUNDED` |
 | Notification kapalı | Mesaj Kafka'da bekler, sonra gönderilir | `COMPLETED` |
 
-- **Idempotency:** her tüketici işlediği `messageId` değerini saklar.
+- **Idempotency:** her tüketici işlediği `messageId` değerini saklar; komutlar ayrıca `orderId` ile tekilleştirilir.
 - **Zaman aşımı ve tekrar:** dış ödeme çağrısında zaman aşımı ve sınırlı tekrar deneme.
 - **İzleme:** loglarda `correlationId`.
 

@@ -1,6 +1,6 @@
 # EgeBilet iş listesi
 
-Tarih: 24 Aralık 2026 · Sözleşmeler: [mimari-akis.md](mimari-akis.md)
+Sözleşmeler: [mimari-akis.md](mimari-akis.md)
 
 ## Issue'ya dönüştürme kuralları
 
@@ -26,17 +26,6 @@ Bu dosyayı Jira veya GitHub Issues'a aktaran kişi ya da agent için:
 | Muhsin Onur Kılınç | event-service, CI, izleme, uçtan uca test | 6 | 21 | |
 | Berkay Uygur | identity-service | 5 | 21 | |
 | Kağan Eşbah | payment-service | 6 | 21 | |
-
-## Takvim
-
-| Hedef tarih | Aşama |
-| --- | --- |
-| 25 Aralık | Ortak temel: Compose, mesaj şeması, tasarım |
-| 28 Aralık | Servislerin mutlu yolu |
-| 31 Aralık | Entegrasyon ve hata yolları |
-| 3 Ocak | Uçtan uca test ve düzeltme |
-
-Teslim 5 Ocak varsayılmıştır.
 
 ## Issue durumları
 
@@ -68,7 +57,7 @@ Herkes soldan sağa ilerler. Projects panosunda `Sıra` adlı sayı alanı bu s�
 | Berkay | IDN-01 | IDN-02 | IDN-03 | IDN-04 | IDN-05 | |
 | Kağan | PAY-01 | PAY-02 | PAY-03 | PAY-04 | PAY-05 | PAY-06 |
 
-**Başkalarını bekleten işler (önce bunlar):** INF-01 ve MSG-01 (25 Aralık), IDN-01 → IDN-04 (27 Aralık). Geciken olursa aynı gün gruba yazar.
+**Başkalarını bekleten işler (önce bunlar):** INF-01, MSG-01 ve IDN-01 → IDN-04. Geciken olursa aynı gün gruba yazar.
 
 ## Ortak kurallar (her issue için geçerli)
 
@@ -81,7 +70,7 @@ Herkes soldan sağa ilerler. Projects panosunda `Sıra` adlı sayı alanı bu s�
 ## Ortak temel ve gateway
 
 ### INF-01 · Docker Compose ortamı
-Sorumlu: Eray Keskiner · Epic: Altyapı · Puan: 5 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok
+Sorumlu: Eray Keskiner · Epic: Altyapı · Puan: 5 · Öncelik: P1 · Bağımlılık: yok
 
 PostgreSQL, Kafka ve Mailpit'i yerelde ayağa kaldır.
 
@@ -90,14 +79,14 @@ PostgreSQL, Kafka ve Mailpit'i yerelde ayağa kaldır.
 - [ ] Portlar, ortam değişkenleri ve Spring Boot sürümü README'de yazar
 
 ### MSG-01 · Mesaj zarfı, şemalar ve topic'ler
-Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok
+Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Bağımlılık: yok
 
 - [ ] Her mesaj için örnek JSON `docs/` altında
 - [ ] Topic adları ve anahtar kuralı yazılı
 - [ ] Tekrar deneme ve dead-letter kuralı yazılı
 
 ### MSG-02 · Outbox ile güvenilir mesaj yayınlama
-Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01, MSG-01
+Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01, MSG-01, ORD-01
 
 Veritabanı kaydı ile Kafka mesajı birbirinden kopmasın. Tasarım: `mimari-akis.md` → Mesaj güvenilirliği.
 
@@ -106,21 +95,22 @@ Veritabanı kaydı ile Kafka mesajı birbirinden kopmasın. Tasarım: `mimari-ak
 - [ ] İş işlemi geri alınırsa mesaj gönderilmez
 - [ ] Tekrar gönderimde `messageId` değişmez
 - [ ] Ticket, Payment ve Event sorumluları için kullanım notu yazılı
+- [ ] Tüketicide `messageId` kaydı, durum değişikliği ve `outbox` satırı aynı işlemde yazılır
 
 ### ARC-01 · API sözleşme düzeni ve şema güncellemesi
-Sorumlu: Melisa Ronay Seven · Epic: Mimari · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok
+Sorumlu: Melisa Ronay Seven · Epic: Mimari · Puan: 3 · Öncelik: P1 · Bağımlılık: yok
 
 - [ ] OpenAPI dosyalarının yeri ve ortak hata gövdesi tanımlı
 - [ ] Mimari şemada Event → Kafka ve gateway → Payment bağlantıları var
 
 ### GW-01 · Gateway yönlendirme ve CORS
-Sorumlu: Melisa Ronay Seven · Epic: Gateway · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: INF-01
+Sorumlu: Melisa Ronay Seven · Epic: Gateway · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] `/api/v1` altındaki tüm uçlar doğru servise gider
 - [ ] Web portal tarayıcıdan CORS hatası almadan çağırır
 
 ### GW-02 · Gateway JWT doğrulama
-Sorumlu: Melisa Ronay Seven · Epic: Gateway · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: GW-01, IDN-03
+Sorumlu: Melisa Ronay Seven · Epic: Gateway · Puan: 5 · Öncelik: P1 · Bağımlılık: GW-01, IDN-03
 
 - [ ] Geçersiz veya süresi dolmuş token `401` alır
 - [ ] Açık uçlar ve webhook token'sız çalışır
@@ -128,32 +118,32 @@ Sorumlu: Melisa Ronay Seven · Epic: Gateway · Puan: 5 · Öncelik: P1 · Hedef
 ## Identity
 
 ### IDN-01 · Servis iskeleti ve kullanıcı modeli
-Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: INF-01
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] Servis açılır, kullanıcı tablosu oluşur
 - [ ] Parola hash'lenerek saklanır
 
 ### IDN-02 · Kayıt ve giriş uçları
-Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: IDN-01
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Bağımlılık: IDN-01
 
 - [ ] `POST /auth/register` rol ile kayıt yapar, aynı e-posta `409` alır
 - [ ] `POST /auth/login` yanlış parolada `401` döner
 
 ### IDN-03 · JWT üretimi ve JWKS
-Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: IDN-02
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Bağımlılık: IDN-02
 
 - [ ] RS256 token `sub`, `email`, `role` içerir, 1 saat geçerlidir
 - [ ] Açık anahtar JWKS ucundan alınır
 
 ### IDN-04 · Servisler için ortak güvenlik ayarı
-Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: IDN-03
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P1 · Bağımlılık: IDN-03
 
 - [ ] Örnek bir resource server ayarı ve kullanım notu hazır
 - [ ] Rol eksikse `403` döner
 - [ ] Event, Ticket, Order ve Payment sorumluları ayarı uygulayabiliyor
 
 ### IDN-05 · Demo kullanıcıları ve güvenlik testleri
-Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: IDN-03
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P2 · Bağımlılık: IDN-03
 
 - [ ] Bir kullanıcı ve bir organizatör test hesabı seed edilir
 - [ ] Hatalı ve süresi dolmuş token testleri geçer
@@ -161,95 +151,102 @@ Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P2 · Hedef: 31 
 ## Event
 
 ### EVT-01 · Servis iskeleti ve etkinlik modeli
-Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: INF-01
+Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] Servis açılır, etkinlik tablosu oluşur
 
 ### EVT-02 · Etkinlik uçları
-Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: EVT-01, IDN-04
+Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 5 · Öncelik: P1 · Bağımlılık: EVT-01, IDN-04
 
 - [ ] Liste ve detay token'sız çalışır
 - [ ] `POST /events` yalnızca `ORGANIZER` için çalışır
 
 ### EVT-03 · EventPublished yayınlama
-Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: EVT-02, MSG-01
+Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 3 · Öncelik: P1 · Bağımlılık: EVT-02, MSG-01, MSG-02
 
 - [ ] Etkinlik oluşunca `organizerId` içeren mesaj `event.events` topic'ine yazılır
 
 ## Ticket
 
 ### TCK-01 · Servis iskeleti ve veri modeli
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: INF-01
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] Etkinlik kopyası, bilet türü, rezervasyon ve bilet tabloları oluşur
 
 ### TCK-02 · EventPublished tüketimi
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 2 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: TCK-01, MSG-01
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 2 · Öncelik: P1 · Bağımlılık: TCK-01, MSG-01
 
 - [ ] Etkinlik kopyası kaydedilir, aynı mesaj iki kez gelirse tekrarlanmaz
 
 ### TCK-03 · Bilet türü uçları
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: TCK-02, IDN-04
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Bağımlılık: TCK-02, IDN-04
 
 - [ ] Yalnızca etkinliğin organizatörü bilet türü ekler
 - [ ] Liste kalan stoğu gösterir
 
 ### TCK-04 · Rezervasyon ve bırakma
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 8 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: TCK-01, MSG-01
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 8 · Öncelik: P1 · Bağımlılık: TCK-01, MSG-01, MSG-02
 
 `ReserveTicket` ve `ReleaseTicket` komutlarını işle.
 
 - [ ] Son bilet için eşzamanlı iki istekten yalnızca biri başarılı olur
 - [ ] `TicketReserved` tutar ve `expiresAt` içerir, stok yoksa `ReservationFailed` gider
 - [ ] `ReleaseTicket` tekrar gelirse stok iki kez artmaz
+- [ ] Aynı `orderId` ile tekrar gelen `ReserveTicket` yeni rezervasyon açmaz, aynı sonucu yeniden yayınlar
 
 ### TCK-05 · Rezervasyon süresinin dolması
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: TCK-04
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Bağımlılık: TCK-04
 
 - [ ] 10 dakika sonra stok geri döner ve `ReservationExpired` gider
+- [ ] Süre dolması, onay ve bırakma yarışırsa yalnızca biri kazanır (`WHERE status = 'RESERVED'`)
 
 ### TCK-06 · Onay, bilet kodu ve Biletlerim
-Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: TCK-04
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P1 · Bağımlılık: TCK-04
 
 - [ ] `ConfirmTicket` bilet kodu üretir ve `TicketIssued` gönderir
 - [ ] Rezervasyon düşmüşse `ConfirmationFailed` gider
 - [ ] `GET /tickets/me` yalnızca kullanıcının biletlerini döner
+- [ ] Tekrar gelen `ConfirmTicket` yeni kod üretmez, aynı `TicketIssued` gönderilir
 
 ## Order
 
 ### ORD-01 · Servis iskeleti ve sipariş modeli
-Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 2 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: INF-01
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 2 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] Sipariş tablosu ve durum alanı oluşur
 
 ### ORD-02 · Sipariş uçları
-Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 3 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: ORD-01, IDN-04
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 3 · Öncelik: P1 · Bağımlılık: ORD-01, IDN-04
 
 - [ ] `POST /orders` `202` döner
 - [ ] `GET /orders/{id}` yalnızca sahibine açıktır
+- [ ] `quantity` 1–10 dışındaysa `400` döner
 
 ### ORD-03 · Saga mutlu yol
-Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: ORD-02, MSG-01
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 5 · Öncelik: P1 · Bağımlılık: ORD-02, MSG-01, MSG-02
 
 - [ ] Sipariş `PENDING`'den `COMPLETED`'a durum tablosuna göre ilerler
 - [ ] `OrderCompleted` e-posta ve bilet kodlarını içerir
 
 ### ORD-04 · Telafi, geç mesaj ve idempotency
-Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 8 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: ORD-03
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 8 · Öncelik: P1 · Bağımlılık: ORD-03
 
 - [ ] Durum tablosundaki iptal ve iade geçişlerinin tümü testli
 - [ ] İptal sonrası `PaymentSucceeded` iadeyi başlatır
 - [ ] Tekrarlanan veya beklenmeyen mesaj durumu bozmaz
+- [ ] Süre dolunca `CancelPayment` gönderilir
+- [ ] Takılan `PENDING`, `AWAITING_PAYMENT`, `PAID` ve `REFUND_PENDING` siparişler zamanlanmış görevle kurtarılır
+- [ ] Aynı siparişe eşzamanlı iki mesaj durumu bozmaz (`@Version`)
 
 ## Payment
 
 ### PAY-01 · Servis iskeleti ve ödeme modeli
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 2 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: INF-01
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 2 · Öncelik: P1 · Bağımlılık: INF-01
 
 - [ ] Ödeme tablosu `orderId` ve `userId` ile oluşur
 
 ### PAY-02 · Sağlayıcı seçimi ve sahte sağlayıcı
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: PAY-01
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P1 · Bağımlılık: PAY-01
 
 Stripe test modu veya iyzico sandbox arasında karar ver.
 
@@ -257,25 +254,29 @@ Stripe test modu veya iyzico sandbox arasında karar ver.
 - [ ] Sahte sağlayıcı ile başarılı ve başarısız ödeme denenebilir
 
 ### PAY-03 · Ödeme oturumu
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: PAY-02, MSG-01, IDN-04
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P1 · Bağımlılık: PAY-02, MSG-01, MSG-02, IDN-04
 
 - [ ] `CreatePayment` sağlayıcıda test oturumu açar
 - [ ] Session ucu ödeme adresini yalnızca sipariş sahibine verir
+- [ ] `CancelPayment` sağlayıcıdaki oturumu kapatır, session ucu `404` döner
+- [ ] `expiresAt` geçmiş `CreatePayment` için oturum açılmaz
 
 ### PAY-04 · Webhook ve ödeme sonucu
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P1 · Hedef: 31 Aralık · Bağımlılık: PAY-03, GW-01
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P1 · Bağımlılık: PAY-03, GW-01
 
 - [ ] Sağlayıcı imzası doğrulanır
 - [ ] `PaymentSucceeded` veya `PaymentFailed` yayınlanır, aynı bildirim iki kez işlenmez
+- [ ] Yerelde webhook alma adımları yazılı (Stripe CLI veya tünel)
 
 ### PAY-05 · İade
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: PAY-04
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P2 · Bağımlılık: PAY-04
 
 - [ ] `RefundPayment` iade yapar ve `PaymentRefunded` gönderir
 - [ ] Aynı ödeme iki kez iade edilmez
+- [ ] Tekrar gelen `RefundPayment` için `PaymentRefunded` yeniden gönderilir
 
 ### PAY-06 · Zaman aşımı, tekrar ve idempotency
-Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: PAY-03
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P2 · Bağımlılık: PAY-03
 
 - [ ] Sağlayıcı çağrılarında zaman aşımı ve sınırlı tekrar var
 - [ ] Tekrarlanan `CreatePayment` ikinci ödeme açmaz
@@ -283,22 +284,22 @@ Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 3 · Öncelik: P2 · Hedef: 31 
 ## Notification
 
 ### NTF-01 · Servis iskeleti ve OrderCompleted tüketimi
-Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: INF-01, MSG-01
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01, MSG-01
 
 - [ ] Mesaj alınır ve gönderim kaydı oluşur
 
 ### NTF-02 · QR biletli e-posta
-Sorumlu: Eray Keskiner · Epic: Notification · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: NTF-01
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 5 · Öncelik: P1 · Bağımlılık: NTF-01
 
 - [ ] Bilet kodu QR görseli olarak Mailpit'teki e-postada görünür
 
 ### NTF-03 · Tekrar deneme ve idempotency
-Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: NTF-02
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P2 · Bağımlılık: NTF-02
 
 - [ ] Gönderim hatasında tekrar denenir, aynı sipariş için iki e-posta gitmez
 
 ### INT-01 · Servisleri Compose'a ekleme ve ilk entegrasyon
-Sorumlu: Eray Keskiner · Epic: Entegrasyon · Puan: 5 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: INF-01, ORD-03
+Sorumlu: Eray Keskiner · Epic: Entegrasyon · Puan: 5 · Öncelik: P1 · Bağımlılık: INF-01, GW-02, EVT-03, TCK-06, ORD-03, PAY-03, NTF-02
 
 Her servis sorumlusu kendi Dockerfile'ını yazar; bu iş birleştirmeyi kapsar.
 
@@ -308,43 +309,43 @@ Her servis sorumlusu kendi Dockerfile'ını yazar; bu iş birleştirmeyi kapsar.
 ## Web
 
 ### WEB-01 · Figma tasarımları
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 5 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 5 · Öncelik: P1 · Bağımlılık: yok
 
 - [ ] Mimari dokümandaki tüm ekranlar ve halleri çizili (organizatör ekranları dahil)
 
 ### WEB-02 · React iskeleti ve API istemcisi
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: yok
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Bağımlılık: yok
 
 - [ ] Yönlendirme, token saklama ve ortak hata gösterimi hazır
 
 ### WEB-03 · Kayıt ve giriş ekranları
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: WEB-01, WEB-02, IDN-02
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Bağımlılık: WEB-01, WEB-02, IDN-02
 
 - [ ] Kullanıcı kayıt olup giriş yapar, hatalar ekranda görünür
 
 ### WEB-04 · Etkinlik listesi ve detayı
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Hedef: 28 Aralık · Bağımlılık: WEB-01, WEB-02, EVT-02, TCK-03
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P1 · Bağımlılık: WEB-01, WEB-02, EVT-02, TCK-03
 
 - [ ] Liste, detay, bilet türleri ve tükendi hali çalışır
 
 ### WEB-05 · Satın alma, ödeme ve sonuç ekranları
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 5 · Öncelik: P1 · Hedef: 31 Aralık · Bağımlılık: WEB-04, ORD-02, PAY-03
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 5 · Öncelik: P1 · Bağımlılık: WEB-04, ORD-02, PAY-03
 
 - [ ] Sipariş durumu sorgulanır, ödeme sayfasına yönlendirilir
 - [ ] Süre doldu, başarısız ve iade halleri gösterilir
 
 ### WEB-06 · Biletlerim ekranı
-Sorumlu: Vesile Çelik · Epic: Web · Puan: 2 · Öncelik: P1 · Hedef: 31 Aralık · Bağımlılık: WEB-02, TCK-06
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 2 · Öncelik: P1 · Bağımlılık: WEB-02, TCK-06
 
 - [ ] Biletler QR koduyla listelenir
 
 ### ORG-01 · Organizatör: etkinlik ekleme ekranı
-Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P1 · Hedef: 31 Aralık · Bağımlılık: WEB-01, WEB-02, EVT-02
+Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P1 · Bağımlılık: WEB-01, WEB-02, EVT-02
 
 - [ ] Yalnızca organizatör görür ve etkinlik oluşturur
 
 ### ORG-02 · Organizatör: bilet türü ekleme ekranı
-Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P1 · Hedef: 31 Aralık · Bağımlılık: ORG-01, TCK-03
+Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P1 · Bağımlılık: ORG-01, TCK-03
 
 - [ ] Ad, fiyat ve adet girilerek bilet türü eklenir
 - [ ] Etkinlik henüz hazır değilse kullanıcıya bilgi verilir
@@ -352,18 +353,18 @@ Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P1 · Hedef: 31
 ## Kalite
 
 ### CI-01 · GitHub Actions derleme ve test
-Sorumlu: Muhsin Onur Kılınç · Epic: Altyapı · Puan: 3 · Öncelik: P1 · Hedef: 27 Aralık · Bağımlılık: yok
+Sorumlu: Muhsin Onur Kılınç · Epic: Altyapı · Puan: 3 · Öncelik: P1 · Bağımlılık: yok
 
 - [ ] Her PR'da değişen servisler derlenir ve testleri koşar
 
 ### OBS-01 · correlationId ile loglama
-Sorumlu: Muhsin Onur Kılınç · Epic: Altyapı · Puan: 2 · Öncelik: P2 · Hedef: 31 Aralık · Bağımlılık: MSG-01
+Sorumlu: Muhsin Onur Kılınç · Epic: Altyapı · Puan: 2 · Öncelik: P2 · Bağımlılık: MSG-01
 
 - [ ] Ortak log biçimi ve örnek uygulama hazır; her sorumlu kendi servisine ekler
 - [ ] Bir siparişin tüm adımları `orderId` ile bulunur
 
 ### TST-01 · Uçtan uca test senaryoları
-Sorumlu: Muhsin Onur Kılınç · Epic: Entegrasyon · Puan: 5 · Öncelik: P2 · Hedef: 3 Ocak · Bağımlılık: INT-01, ORD-04, PAY-05, TCK-05
+Sorumlu: Muhsin Onur Kılınç · Epic: Entegrasyon · Puan: 5 · Öncelik: P2 · Bağımlılık: INT-01, ORD-04, PAY-05, TCK-05
 
 - [ ] Mutlu yol, tükendi, ödeme başarısız ve süre doldu senaryoları tekrar çalıştırılabilir
 - [ ] Demo adımları yazılı
