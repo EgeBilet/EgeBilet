@@ -21,7 +21,7 @@ Bu dosyayı Jira veya GitHub Issues'a aktaran kişi ya da agent için:
 | Melisa Ronay Seven | api-gateway, organizatör ekranları, mimari | 5 | 21 | |
 | Vesile Çelik | web-portal, Figma | 6 | 21 | |
 | Buket Uğurlu | ticket-service | 6 | 22 | |
-| Ahmet Emre Harsa | order-service, mesajlaşma | 5 | 21 | |
+| Ahmet Emre Harsa | order-service, mesajlaşma | 6 | 24 | |
 | Eray Keskiner | notification-service, Docker Compose, entegrasyon | 5 | 21 | |
 | Muhsin Onur Kılınç | event-service, CI, izleme, uçtan uca test | 6 | 21 | |
 | Berkay Uygur | identity-service | 5 | 21 | |
@@ -62,7 +62,7 @@ Herkes soldan sağa ilerler. Projects panosunda `Sıra` adlı sayı alanı bu s�
 | Melisa | ARC-01 | GW-01 | GW-02 | ORG-01 | ORG-02 | |
 | Vesile | WEB-01 | WEB-02 | WEB-03 | WEB-04 | WEB-05 | WEB-06 |
 | Buket | TCK-01 | TCK-02 | TCK-03 | TCK-04 | TCK-06 | TCK-05 |
-| Ahmet Emre | MSG-01 | ORD-01 | ORD-02 | ORD-03 | ORD-04 | |
+| Ahmet Emre | MSG-01 | ORD-01 | MSG-02 | ORD-02 | ORD-03 | ORD-04 |
 | Eray | INF-01 | NTF-01 | NTF-02 | INT-01 | NTF-03 | |
 | Muhsin | EVT-01 | CI-01 | EVT-02 | EVT-03 | OBS-01 | TST-01 |
 | Berkay | IDN-01 | IDN-02 | IDN-03 | IDN-04 | IDN-05 | |
@@ -83,7 +83,7 @@ Herkes soldan sağa ilerler. Projects panosunda `Sıra` adlı sayı alanı bu s�
 ### INF-01 · Docker Compose ortamı
 Sorumlu: Eray Keskiner · Epic: Altyapı · Puan: 5 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok
 
-PostgreSQL, Kafka, Redis ve Mailpit'i yerelde ayağa kaldır.
+PostgreSQL, Kafka ve Mailpit'i yerelde ayağa kaldır.
 
 - [ ] Tek komutla tüm bağımlılıklar açılır
 - [ ] Servis başına ayrı veritabanı oluşur
@@ -94,7 +94,18 @@ Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Hed
 
 - [ ] Her mesaj için örnek JSON `docs/` altında
 - [ ] Topic adları ve anahtar kuralı yazılı
-- [ ] Outbox kullanılıp kullanılmayacağı kararı yazılı
+- [ ] Tekrar deneme ve dead-letter kuralı yazılı
+
+### MSG-02 · Outbox ile güvenilir mesaj yayınlama
+Sorumlu: Ahmet Emre Harsa · Epic: Mesajlaşma · Puan: 3 · Öncelik: P1 · Bağımlılık: INF-01, MSG-01
+
+Veritabanı kaydı ile Kafka mesajı birbirinden kopmasın. Tasarım: `mimari-akis.md` → Mesaj güvenilirliği.
+
+- [ ] `outbox` tablosu ve gönderici için örnek uygulama Order servisinde hazır
+- [ ] Kafka kapalıyken oluşan mesaj, Kafka açılınca gönderilir
+- [ ] İş işlemi geri alınırsa mesaj gönderilmez
+- [ ] Tekrar gönderimde `messageId` değişmez
+- [ ] Ticket, Payment ve Event sorumluları için kullanım notu yazılı
 
 ### ARC-01 · API sözleşme düzeni ve şema güncellemesi
 Sorumlu: Melisa Ronay Seven · Epic: Mimari · Puan: 3 · Öncelik: P1 · Hedef: 25 Aralık · Bağımlılık: yok

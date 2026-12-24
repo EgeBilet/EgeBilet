@@ -76,6 +76,7 @@ Order servisi yalnızca aşağıdaki geçişleri yapar. Tabloda olmayan her duru
 | (yok) | `POST /orders` | `ReserveTicket` | `PENDING` |
 | `PENDING` | `TicketReserved` | `CreatePayment` | `AWAITING_PAYMENT` |
 | `PENDING` | `ReservationFailed` | - | `CANCELLED` |
+| `PENDING` | `ReservationExpired` | - | `CANCELLED` |
 | `AWAITING_PAYMENT` | `PaymentSucceeded` | `ConfirmTicket` | `PAID` |
 | `AWAITING_PAYMENT` | `PaymentFailed` | `ReleaseTicket` | `CANCELLED` |
 | `AWAITING_PAYMENT` | `ReservationExpired` | - | `CANCELLED` |
@@ -130,8 +131,8 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 | `POST /events` | Event | `ORGANIZER` | title, startsAt, venue, description | `201` id | `400`, `401`, `403` |
 | `GET /events/{id}/ticket-types` | Ticket | açık | - | `200` [id, name, price, currency, available] | `404` |
 | `POST /events/{id}/ticket-types` | Ticket | etkinliğin organizatörü | name, price, currency, quantity | `201` id | `400`, `403`, `404` |
-| `POST /orders` | Order | `USER` | ticketTypeId, quantity | `202` orderId, status | `400`, `401` |
-| `GET /orders/{id}` | Order | sipariş sahibi | - | `200` orderId, status, amount, currency, eventTitle, expiresAt | `403`, `404` |
+| `POST /orders` | Order | `USER` | ticketTypeId, quantity; `Idempotency-Key` başlığı | `202` orderId, status | `400`, `401` |
+| `GET /orders/{id}` | Order | sipariş sahibi | - | `200` orderId, status, reason, amount, currency, eventTitle, expiresAt | `403`, `404` |
 | `GET /payments/{orderId}/session` | Payment | sipariş sahibi | - | `200` paymentUrl | `403`, `404` (henüz hazır değil) |
 | `POST /payments/webhook` | Payment | sağlayıcı imzası | sağlayıcıya özgü | `200` | `400` |
 | `GET /tickets/me` | Ticket | `USER` | - | `200` [ticketCode, eventTitle, ticketType] | `401` |
@@ -139,6 +140,84 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 - **Hata gövdesi:** `{ "code": "...", "message": "...", "correlationId": "..." }`
 - **Asenkron davranış:** `POST /orders` hemen döner; web `GET /orders/{id}` ucunu 2 saniyede bir sorgular.
 - **Gecikme:** yeni etkinlik Ticket'a birkaç saniye sonra ulaşır; o sırada bilet türü uçları `404` dönebilir.
+
+## Veri biçimleri
+
+REST ve mesajlarda aynı biçim kullanılır.
+
+| Alan | Biçim | Örnek |
+| --- | --- | --- |
+| `price`, `amount` | Kuruş cinsinden tam sayı (Java `long`), ondalık yok; `price` birim fiyat, `amount` sipariş toplamı | 150,50 TL → `15050` |
+| `currency` | ISO 4217 kodu; ilk sürümde yalnızca `TRY` | `"TRY"` |
+| `startsAt`, `expiresAt`, `occurredAt` | ISO-8601, UTC, sonda `Z` (Java `Instant`) | `"2027-01-15T17:00:00Z"` |
+| `quantity` | 1 veya büyük tam sayı | `2` |
+
+- Web fiyatı yalnızca gösterirken 100'e böler (`Intl.NumberFormat`); tarihi `Europe/Istanbul` ile gösterir, formdan alınan tarihi UTC'ye çevirir.
+- Sağlayıcı farklı biçim isterse dönüşümü yalnızca Payment yapar.
+
+## Sipariş nedeni (`reason`)
+
+`GET /orders/{id}` yanıtındaki `reason`, sipariş neden olumlu bitmediğini söyler. `status` ne olduğunu, `reason` nedenini anlatır.
+
+| `reason` | Ne zaman yazılır | Web'de gösterilen |
+| --- | --- | --- |
+| `null` | İşlem sürüyor veya başarılı | - |
+| `SOLD_OUT` | `ReservationFailed`, stok yok | Biletler tükendi |
+| `TICKET_TYPE_NOT_FOUND` | `ReservationFailed`, bilet türü yok | Bilet türü bulunamadı |
+| `PAYMENT_FAILED` | `PaymentFailed` | Ödeme alınamadı, tekrar deneyin |
+| `RESERVATION_EXPIRED` | `ReservationExpired` | Ödeme süresi doldu |
+| `TICKET_UNAVAILABLE` | `ConfirmationFailed` | Bilet verilemedi, ücret iade ediliyor |
+
+- `reason` ilk yazıldığı gibi kalır; sonraki mesaj değiştirmez. Süre dolduktan sonra gelen ödemede sipariş `REFUND_PENDING`, neden `RESERVATION_EXPIRED` olur.
+- `ReservationFailed.reason` yalnızca `SOLD_OUT` veya `TICKET_TYPE_NOT_FOUND` değerini taşır.
+
+## Mesaj güvenilirliği
+
+### Outbox
+
+**Sorun:** servis önce veritabanına yazar, sonra Kafka'ya gönderir. Arada çökerse ya da Kafka kapalıysa kayıt vardır ama mesaj yoktur; sipariş ilerlemez.
+
+**Çözüm:** mesaj, iş değişikliğiyle aynı veritabanı işleminde `outbox` tablosuna yazılır; ayrı bir görev Kafka'ya gönderir. Order, Ticket, Payment ve Event uygular.
+
+| Sütun | Açıklama |
+| --- | --- |
+| `id` | Artan sıra numarası |
+| `message_id` | Zarftaki `messageId`; tekrar gönderimde değişmez |
+| `topic`, `message_key` | Hedef topic ve `correlationId` |
+| `payload` | Zarfın JSON hali |
+| `created_at`, `sent_at` | `sent_at` boşsa henüz gönderilmedi |
+
+1. İş kodu durumu günceller ve `outbox` satırını aynı `@Transactional` içinde ekler.
+2. `@Scheduled` görev saniyede bir, gönderilmemiş satırları `id` sırasıyla alır (`FOR UPDATE SKIP LOCKED`).
+3. Kafka onayı gelince `sent_at` yazılır. Gönderim hata verirse sıra bozulmasın diye görev o turda durur.
+
+Teslim "en az bir kez"dir: aynı mesaj iki kez gidebilir, tüketiciler `messageId` ile eler.
+
+### İşlenemeyen mesaj
+
+| Durum | Davranış |
+| --- | --- |
+| Geçici hata (veritabanı, ağ) | İlk denemeden sonra 3 tekrar: 1, 2, 4 saniye |
+| Bozuk JSON veya zorunlu alan eksik | Tekrar denenmez, doğrudan dead-letter |
+| Tekrarlar tükendi | Mesaj `<topic>.dlt` topic'ine yazılır, `ERROR` logu `correlationId` içerir |
+| İş kuralı sonucu (stok yok, ödeme reddi) | Hata değildir; ilgili olay yayınlanır |
+
+- Spring Kafka'da `DefaultErrorHandler`, `DeadLetterPublishingRecoverer` ve `ErrorHandlingDeserializer` yeterlidir; `.dlt` adı açıkça yapılandırılır.
+- Dead-letter mesajı elle incelenir ve aynı `messageId` ile asıl topic'e geri yazılır. Ek yönetim ekranı kapsam dışı.
+
+## Web akışında dayanıklılık
+
+| Durum | Davranış |
+| --- | --- |
+| Çift tıklama veya isteğin tekrarlanması | Buton kapatılır; web her satın alma denemesi için bir `Idempotency-Key` gönderir, Order aynı kullanıcı ve anahtar için aynı siparişi döner |
+| Sayfa yenilenir veya kapatılıp açılır | `orderId` adrestedir (`/orders/{id}`); ekran durumu sunucudan yeniden okur |
+| Sağlayıcı sayfasına gidip dönme | Başarı ve iptal adresi `/orders/{id}`; dönüş ödeme kanıtı değildir, sonuç durumdan okunur |
+| Sağlayıcıdan ödemeden dönülür | `AWAITING_PAYMENT` sürerken "Ödemeye devam et" gösterilir |
+| Ödeme oturumu henüz hazır değil | Session ucu yalnızca `AWAITING_PAYMENT` iken çağrılır; `404` gelirse tekrar denenir |
+| Geri sayım sıfırlanır | Web kendi karar vermez; düğmeyi kapatır ve durum değişene kadar sorgular |
+| `PENDING` veya `PAID` 60 saniyeyi aşar | Sorgu aralığı 10 saniyeye çıkar, "işlem sürüyor" gösterilir |
+| Token süresi dolar (`401`) | Girişe gidilir, sonra aynı sipariş adresine dönülür |
+| Sağlayıcıdan dönüşte oturum | Token `sessionStorage` içinde tutulur; yalnızca bellekte tutulursa yönlendirmede kaybolur |
 
 ## Güvenlik
 
@@ -155,6 +234,7 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 | --- | --- | --- |
 | Stok yok | `ReservationFailed` | `CANCELLED` |
 | Ödeme başarısız | `ReleaseTicket` | `CANCELLED` |
+| `TicketReserved` işlenemedi, süre doldu | Ticket stoğu geri alır, `ReservationExpired` | `CANCELLED` |
 | 10 dakikada ödeme yok | Ticket stoğu geri alır, `ReservationExpired` | `CANCELLED` |
 | Ödeme geldi, rezervasyon düşmüş | `ConfirmationFailed` veya iptal sonrası `PaymentSucceeded`, ardından `RefundPayment` | `REFUNDED` |
 | Notification kapalı | Mesaj Kafka'da bekler, sonra gönderilir | `COMPLETED` |
@@ -181,4 +261,7 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 - Rezervasyon süresi 10 dakikadır.
 - Bir siparişte tek bilet türü vardır.
 - Ödeme sağlayıcısını (Stripe test modu veya iyzico sandbox) Payment sorumlusu seçer (Kağan).
-- Outbox kullanılıp kullanılmayacağına mesajlaşma sorumlusu karar verir (Ahmet Emre).
+- Outbox kullanılır (MSG-02).
+- `PaymentFailed` yalnızca ödeme oturumu kesin olarak başarısız olduğunda veya kapandığında gönderilir; reddedilen tek kart denemesi için gönderilmez.
+- Order, `POST /orders` sırasında token'daki `email` değerini siparişe kaydeder; `OrderCompleted.email` buradan gelir. İade için `paymentId` de saklanır.
+- Redis kullanılmaz; ihtiyaç çıkarsa eklenir.
