@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 -12 72 72">
+  <title>EgeBilet</title>
+  <path fill="#14213D" d="M8 0H64a8 8 0 0 1 8 8V16a8 8 0 0 0 0 16V40a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V32a8 8 0 0 0 0-16V8a8 8 0 0 1 8-8Z"/>
+  <path d="M15 19q7-7 14 0t14 0t14 0M15 31q7-7 14 0t14 0t14 0" fill="none" stroke="#C6F135" stroke-width="4" stroke-linecap="round"/>
+</svg>
