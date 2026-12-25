@@ -57,18 +57,28 @@ Bilgisayarında çalışan bir servis (IDE, `mvn spring-boot:run`) `localhost` a
 
 ### Veritabanları
 
-Tek PostgreSQL sunucusunda servis başına ayrı veritabanı vardır. Kullanıcı `egebilet`, parola `egebilet` (yalnızca yerel ortam). Her servis yalnızca kendi veritabanına bağlanır.
+Tek PostgreSQL sunucusunda servis başına ayrı veritabanı ve kullanıcı vardır. Bir servisin kullanıcısı başka servisin veritabanına bağlanamaz.
 
-| Servis | Veritabanı |
-| --- | --- |
-| identity-service | `identity_db` |
-| event-service | `event_db` |
-| ticket-service | `ticket_db` |
-| order-service | `order_db` |
-| payment-service | `payment_db` |
-| notification-service | `notification_db` |
+| Servis | Veritabanı | Kullanıcı | Parola |
+| --- | --- | --- | --- |
+| identity-service | `identity_db` | `identity` | `identity` |
+| event-service | `event_db` | `event` | `event` |
+| ticket-service | `ticket_db` | `ticket` | `ticket` |
+| order-service | `order_db` | `order` | `order` |
+| payment-service | `payment_db` | `payment` | `payment` |
+| notification-service | `notification_db` | `notification` | `notification` |
 
-Örnek: `jdbc:postgresql://localhost:5432/notification_db`
+Örnek Spring ayarı:
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/notification_db
+spring.datasource.username=notification
+spring.datasource.password=notification
+```
+
+`egebilet` / `egebilet` yönetici kullanıcısıdır; veritabanlarını elle incelemek içindir, servisler kullanmaz. Tüm parolalar yalnızca yerel ortam içindir.
+
+Ortamı bu kullanıcılar eklenmeden önce kurduysan bir kez `docker compose down -v` çalıştırıp yeniden aç (yerel veriler silinir).
 
 ### Kafka topic'leri
 

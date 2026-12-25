@@ -1,11 +1,17 @@
 #!/bin/bash
-# Servis başına ayrı veritabanı. Bilgi gizleme gereği servisler birbirinin
-# veritabanına bağlanmaz. Bu betik yalnızca veri klasörü boşken çalışır;
+# Servis başına ayrı veritabanı ve kullanıcı. Bilgi gizleme gereği servisler
+# birbirinin veritabanına bağlanamaz: CONNECT yetkisi yalnızca sahibindedir.
+# Kullanıcı adı ve parola aynıdır (order / order); yalnızca yerel ortam içindir.
+# Bu betik yalnızca veri klasörü boşken çalışır;
 # yeniden çalıştırmak için: docker compose down -v
 set -euo pipefail
 
-for db in identity_db event_db ticket_db order_db payment_db notification_db; do
-  echo "Veritabanı oluşturuluyor: ${db}"
+for service in identity event ticket order payment notification; do
+  db="${service}_db"
+  echo "Veritabanı ve kullanıcı oluşturuluyor: ${db} / ${service}"
+  # "order" SQL'de ayrılmış sözcük olduğu için adlar çift tırnakla yazılır.
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
-    -c "CREATE DATABASE ${db} OWNER ${POSTGRES_USER}"
+    -c "CREATE USER \"${service}\" WITH PASSWORD '${service}'" \
+    -c "CREATE DATABASE \"${db}\" OWNER \"${service}\"" \
+    -c "REVOKE CONNECT ON DATABASE \"${db}\" FROM PUBLIC"
 done
