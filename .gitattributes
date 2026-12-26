@@ -1,0 +1,3 @@
+# Betikler Linux konteynerlerinde çalışır. Windows'ta Git satır sonlarını
+# CRLF'ye çevirirse postgres ve kafka-init açılmaz; .sh dosyaları hep LF kalır.
+*.sh text eol=lf
