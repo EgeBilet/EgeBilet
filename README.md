@@ -102,6 +102,7 @@ Servis Dockerfile'ları bu ortamda yoktur; her servis sahibi kendininkini yazar,
 
 ## Dokümanlar
 
+- [Yerel ortam rehberi](docs/yerel-ortam.md): kurulum adımları, servis bağlantı ayarları, sorun giderme
 - [Mimari akış](docs/mimari-akis.md): servis sınırları, saga, mesaj ve REST sözleşmeleri
 - [İş listesi](docs/is-listesi.md): ekip, sorumluluklar, issue'lar ve çalışma kuralları
 - [Figma tasarımı](https://www.figma.com/design/IxYpWthjQnI2Lw8PLTLXyD/EgeBilet?node-id=1-1105): ekranların web ve mobil halleri (`v2 · web ve mobil` sayfası)
