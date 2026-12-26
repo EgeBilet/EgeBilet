@@ -7,4 +7,4 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
-Ayrıntılar: [docs/web-portal.md](../docs/web-portal.md).
+Ayrıntılar: [docs/web-portal-02.md](../docs/web-portal-02.md).
