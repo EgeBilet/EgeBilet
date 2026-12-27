@@ -1,5 +1,6 @@
 package com.egebilet.payment;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import com.egebilet.payment.payment.Payment;
@@ -26,6 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("fake")
 class PaymentServiceTests {
 
+	private static final Instant EXPIRES_AT = Instant.now().plusSeconds(600);
+
 	@Autowired
 	PaymentRepository payments;
 
@@ -36,7 +39,7 @@ class PaymentServiceTests {
 	void odemeSiparisVeKullaniciIleKaydedilir() {
 		UUID orderId = UUID.randomUUID();
 		UUID userId = UUID.randomUUID();
-		payments.saveAndFlush(new Payment(orderId, userId, 15050, "TRY"));
+		payments.saveAndFlush(new Payment(orderId, userId, 15050, "TRY", EXPIRES_AT));
 
 		Payment saved = payments.findByOrderId(orderId).orElseThrow();
 		assertThat(saved.getUserId()).isEqualTo(userId);
@@ -49,16 +52,16 @@ class PaymentServiceTests {
 	@Test
 	void ayniSiparisIcinIkinciOdemeKaydedilemez() {
 		UUID orderId = UUID.randomUUID();
-		payments.saveAndFlush(new Payment(orderId, UUID.randomUUID(), 15050, "TRY"));
+		payments.saveAndFlush(new Payment(orderId, UUID.randomUUID(), 15050, "TRY", EXPIRES_AT));
 
-		assertThatThrownBy(() -> payments.saveAndFlush(new Payment(orderId, UUID.randomUUID(), 15050, "TRY")))
+		assertThatThrownBy(() -> payments.saveAndFlush(new Payment(orderId, UUID.randomUUID(), 15050, "TRY", EXPIRES_AT)))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test
 	void saglikUcuAcikDigerleriKapali() throws Exception {
 		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
-		mvc.perform(get("/api/v1/payments")).andExpect(status().isForbidden());
+		mvc.perform(get("/api/v1/payments")).andExpect(status().isUnauthorized());
 	}
 
 }

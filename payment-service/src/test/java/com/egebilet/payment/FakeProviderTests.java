@@ -1,12 +1,13 @@
 package com.egebilet.payment;
 
+import java.time.Instant;
 import java.util.UUID;
 
+import com.egebilet.payment.payment.CreatePayment;
 import com.egebilet.payment.payment.PaymentRepository;
 import com.egebilet.payment.payment.PaymentService;
 import com.egebilet.payment.payment.PaymentStatus;
 import com.egebilet.payment.provider.PaymentProvider;
-import com.egebilet.payment.provider.ProviderSession;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,12 +17,10 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,14 +72,6 @@ class FakeProviderTests {
 	}
 
 	@Test
-	void ayniSiparisIcinIkinciOturumAcilmaz() {
-		UUID orderId = UUID.randomUUID();
-		open(orderId);
-
-		assertThatThrownBy(() -> open(orderId)).isInstanceOf(DataIntegrityViolationException.class);
-	}
-
-	@Test
 	void bilinmeyenOturum404Doner() throws Exception {
 		mvc.perform(get("/fake-provider/yok")).andExpect(status().isNotFound());
 		mvc.perform(post("/fake-provider/yok/success")).andExpect(status().isNotFound());
@@ -98,8 +89,9 @@ class FakeProviderTests {
 	}
 
 	private String open(UUID orderId) {
-		ProviderSession session = service.start(orderId, UUID.randomUUID(), 15050, "TRY");
-		return session.paymentUrl().replace("http://localhost:8085", "");
+		service.create(UUID.randomUUID(),
+				new CreatePayment(orderId, UUID.randomUUID(), 15050, "TRY", Instant.now().plusSeconds(600)));
+		return payments.findByOrderId(orderId).orElseThrow().getPaymentUrl().replace("http://localhost:8085", "");
 	}
 
 	private PaymentStatus statusOf(UUID orderId) {

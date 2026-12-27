@@ -34,16 +34,23 @@ public class Payment {
 	/** Sağlayıcıdaki oturumun kimliği; oturum açılana kadar boştur. */
 	private String providerReference;
 
+	/** Kullanıcının ödeme yapacağı sayfa; oturum açılana kadar boştur. */
+	private String paymentUrl;
+
+	/** Rezervasyonun bittiği an; sonrasında ödeme adresi verilmez. */
+	private Instant expiresAt;
+
 	private Instant createdAt = Instant.now();
 
 	protected Payment() {
 	}
 
-	public Payment(UUID orderId, UUID userId, long amount, String currency) {
+	public Payment(UUID orderId, UUID userId, long amount, String currency, Instant expiresAt) {
 		this.orderId = orderId;
 		this.userId = userId;
 		this.amount = amount;
 		this.currency = currency;
+		this.expiresAt = expiresAt;
 	}
 
 	public UUID getId() {
@@ -74,8 +81,13 @@ public class Payment {
 		return providerReference;
 	}
 
-	void setProviderReference(String providerReference) {
-		this.providerReference = providerReference;
+	public String getPaymentUrl() {
+		return paymentUrl;
+	}
+
+	/** Ödeme bekleniyor, oturum hazır ve süre dolmamış. */
+	public boolean isPayable() {
+		return status == PaymentStatus.PENDING && paymentUrl != null && Instant.now().isBefore(expiresAt);
 	}
 
 }

@@ -2,8 +2,11 @@ package com.egebilet.payment.provider;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
+import com.egebilet.payment.payment.CreatePayment;
 import com.egebilet.payment.payment.Payment;
 import com.egebilet.payment.payment.PaymentService;
 import com.egebilet.payment.payment.PaymentStatus;
@@ -42,8 +45,10 @@ class FakeProviderController {
 
 	@PostMapping("/demo")
 	ResponseEntity<Void> demo() {
-		ProviderSession session = payments.start(UUID.randomUUID(), UUID.randomUUID(), 15050, "TRY");
-		return redirect(session.paymentUrl());
+		UUID orderId = UUID.randomUUID();
+		payments.create(UUID.randomUUID(),
+				new CreatePayment(orderId, UUID.randomUUID(), 15050, "TRY", Instant.now().plus(Duration.ofMinutes(10))));
+		return redirect(payments.findByOrderId(orderId).orElseThrow().getPaymentUrl());
 	}
 
 	@GetMapping(path = "/{reference}", produces = HTML)
