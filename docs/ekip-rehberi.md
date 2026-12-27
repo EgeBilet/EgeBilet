@@ -47,6 +47,9 @@ Sunum veya Word taslağı bu depoyla çelişirse **depo geçerlidir**.
 | `401` token yok, geçersiz veya süresi dolmuş | `UNAUTHORIZED` |
 | `401` hatalı e-posta veya parola | `BAD_CREDENTIALS` |
 | `403` rol veya sahiplik uymuyor | `FORBIDDEN` |
+| `404` etkinlik yok | `EVENT_NOT_FOUND` |
+| `404` sipariş yok | `ORDER_NOT_FOUND` |
+| `404` ödeme oturumu hazır değil veya kapatıldı | `SESSION_NOT_FOUND` |
 | `409` kayıtlı e-posta | `EMAIL_TAKEN` |
 | `500` beklenmeyen hata | `INTERNAL_ERROR` |
 
@@ -92,6 +95,8 @@ Demo: **29 Aralık Salı 09.30**.
 **2. Yetişirse:** bilet türü → sipariş → sahte ödeme → QR biletli e-posta (yalnızca mutlu yol).
 
 **3. Demo sonrası:** telafi, iade, süre dolması, outbox, tekrar deneme, yük testi, izleme.
+
+Demo için mesaj Kafka'ya doğrudan gönderilebilir, outbox sonra eklenir. EVT-03, TCK-04, ORD-03 ve PAY-03 bu yüzden MSG-02'yi beklemez.
 
 Bağımlılık bitmediyse beklemeyin; bu dosyadaki sözleşmeye göre sahte yanıtla ilerleyin. 2 saatten uzun takılan, issue'ya `engelli` etiketi ekler ve gruba yazar.
 
