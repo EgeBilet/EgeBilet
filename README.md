@@ -102,6 +102,7 @@ Servis Dockerfile'ları bu ortamda yoktur; her servis sahibi kendininkini yazar,
 
 ## Dokümanlar
 
+- [Ekip rehberi](docs/ekip-rehberi.md): **önce bunu oku**; ortak kararlar, branch ve PR düzeni, iki günlük plan
 - [Yerel ortam rehberi](docs/yerel-ortam.md): kurulum adımları, servis bağlantı ayarları, sorun giderme
 - [Mimari akış](docs/mimari-akis.md): servis sınırları, saga, mesaj ve REST sözleşmeleri
 - [İş listesi](docs/is-listesi.md): ekip, sorumluluklar, issue'lar ve çalışma kuralları

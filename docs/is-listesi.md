@@ -39,7 +39,7 @@ GitHub Projects panosunda `Status` alanı bu dört değeri alır.
 | Bitti | PR `main`'e birleşti ve kabul kriterleri sağlandı |
 
 - **Engel:** ayrı bir durum değil, `engelli` etiketidir. Etiketi ekleyen yoruma neyi, kimden beklediğini yazar.
-- **İsimlendirme:** branch `tck-04-rezervasyon`, PR başlığı `TCK-04 · Rezervasyon ve bırakma`, PR açıklamasında `Closes` ve issue numarası.
+- **İsimlendirme:** branch `17-tck-04-rezervasyon` (başta issue numarası), PR başlığı `TCK-04 · Rezervasyon ve bırakma`, PR açıklamasında `Closes` ve issue numarası.
 - **İnceleme eşleri:** Berkay ↔ Kağan, Ahmet Emre ↔ Buket, Eray ↔ Muhsin, Melisa ↔ Vesile. İnceleme isteğine aynı gün bakılır.
 
 ## Kişi bazında iş sırası
