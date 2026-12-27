@@ -15,3 +15,20 @@ cd identity-service
 | `POST /api/v1/auth/login` | `email`, `password` | `200` `accessToken`, `expiresIn` | `400`, `401` |
 
 Swagger arayüzü: http://localhost:8081/swagger-ui.html
+
+## Token ve anahtar
+
+- Token RS256 imzalıdır, 1 saat geçerlidir; `sub`, `email`, `role` taşır.
+- Açık anahtar: `GET /.well-known/jwks.json`. Token başlığındaki `kid` ile eşleşir.
+- Özel anahtar `IDENTITY_JWT_PRIVATE_KEY` ortam değişkeninden okunur (Base64 PKCS#8).
+
+| Değişken | Yeniden başlatınca |
+| --- | --- |
+| Boş | Yeni anahtar üretilir, **eski token'lar geçersiz olur**; kullanıcı yeniden giriş yapar |
+| Dolu | Anahtar ve `kid` aynı kalır, token'lar süreleri dolana kadar geçerlidir |
+
+Anahtar üretme (çıktıyı yalnızca git'e girmeyen `.env` dosyasında sakla):
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 | tr -d '\n'
+```
