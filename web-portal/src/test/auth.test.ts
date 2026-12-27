@@ -29,7 +29,7 @@ describe('statik kimlik servisi', () => {
   it('kayıt olan kullanıcı seçtiği rolle giriş yapar', async () => {
     const { userId } = await service.register(account);
     const { accessToken } = await service.login(account);
-    expect(decodeSession(accessToken)).toEqual({ userId, email: account.email, role: 'ORGANIZER' });
+    expect(decodeSession(accessToken)).toMatchObject({ userId, email: account.email, role: 'ORGANIZER' });
   });
 
   it('kayıtlı e-postada 409 verir (büyük/küçük harf fark etmez)', async () => {

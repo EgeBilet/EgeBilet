@@ -15,15 +15,15 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
-  /** Giriş ucu: 401 "hatalı parola" demektir, yönlendirme yapılmaz. */
-  skipAuthRedirect?: boolean;
+  /** Giriş ve kayıt: eski token gönderilmez, 401 gelince yönlendirme yapılmaz ("hatalı parola"). */
+  anonymous?: boolean;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal, skipAuthRedirect } = options;
+  const { method = 'GET', body, signal, anonymous } = options;
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = tokenStore.get();
+  const token = anonymous ? null : tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
@@ -51,7 +51,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !skipAuthRedirect) onUnauthorized();
+    if (response.status === 401 && !anonymous) onUnauthorized();
     throw new ApiError(
       response.status,
       data?.code ?? `HTTP_${response.status}`,

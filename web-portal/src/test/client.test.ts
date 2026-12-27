@@ -6,6 +6,7 @@ import { api } from '../api/endpoints';
 import { poll } from '../api/poll';
 import { safeReturnPath } from '../auth/redirect';
 import { decodeSession, tokenStore } from '../auth/token';
+import { formatDateTime } from '../format';
 import { resetDb } from '../mocks/db';
 import { handlers } from '../mocks/handlers';
 import { mockToken } from '../mocks/token';
@@ -54,6 +55,18 @@ describe('API istemcisi', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('giriş ve kayıtta eski token göndermez', async () => {
+    const headers: (string | null)[] = [];
+    server.use(http.post('http://localhost/api/v1/auth/:action', ({ request }) => {
+      headers.push(request.headers.get('Authorization'));
+      return HttpResponse.json({});
+    }));
+    tokenStore.set('eski');
+    await api.login({ email: user.email, password: 'x' });
+    await api.register({ email: user.email, password: 'x', role: 'USER' });
+    expect(headers).toEqual([null, null]);
+  });
+
   it('JSON olmayan hata ve ağ hatasında anlaşılır mesaj verir', async () => {
     server.use(
       http.get('http://localhost/api/v1/a', () => new HttpResponse('<html>', { status: 502 })),
@@ -73,7 +86,7 @@ describe('API istemcisi', () => {
 
 describe('token', () => {
   it('oturum bilgisini okur, süresi dolanı reddeder', () => {
-    expect(decodeSession(mockToken(user))).toEqual(user);
+    expect(decodeSession(mockToken(user))).toEqual({ ...user, expiresAt: expect.any(Number) });
     expect(decodeSession(mockToken(user, -1))).toBeNull();
     expect(decodeSession('bozuk')).toBeNull();
   });
@@ -104,8 +117,19 @@ describe('dönüş adresi', () => {
   it('yalnızca site içi adrese izin verir', () => {
     const origin = 'http://localhost';
     expect(safeReturnPath('/orders/1?x=2', origin)).toBe('/orders/1?x=2');
-    for (const bad of [null, '//kotu.example', '/\\kotu.example', 'https://kotu.example/a']) {
+    for (const bad of [
+      null, '//kotu.example', '/\\kotu.example', 'https://kotu.example/a',
+      '/.//kotu.example', '/..//kotu.example', '/a/..//kotu.example', '/%2e//kotu.example', 'http://[',
+      '/login', '/login/', '/register?x=1',
+    ]) {
       expect(safeReturnPath(bad, origin)).toBe('/');
     }
+  });
+});
+
+describe('tarih', () => {
+  it('geçersiz değerde hata fırlatmaz', () => {
+    expect(formatDateTime('x')).toBe('-');
+    expect(formatDateTime('2027-01-15T17:00:00Z')).toContain('20:00');
   });
 });

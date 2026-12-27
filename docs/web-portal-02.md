@@ -90,6 +90,8 @@ const { data, error } = usePolling(`order:${id}`, (signal) => api.getOrder(id, s
 
 - Token `sessionStorage` içinde tutulur; ödeme sağlayıcısından dönüşte kaybolmaz.
 - `401` gelince giriş sayfasına gidilir, girişten sonra önceki adrese dönülür.
+- Token süresi dolunca oturum sayfa açıkken de kapanır.
+- Dönüş adresi yalnızca bu sitedeki, giriş/kayıt dışındaki sayfalar olabilir.
 - Rol kontrolü ekranı düzenlemek içindir; asıl yetki kontrolü sunucudadır.
 
 ## Mock senaryoları

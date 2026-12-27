@@ -13,7 +13,7 @@ export function RequireAuth({ role, children }: { role: Role; children: ReactNod
   const pathname = usePathname();
 
   useEffect(() => {
-    if (session === null) router.replace(loginPath(pathname));
+    if (session === null) router.replace(loginPath(pathname + window.location.search));
   }, [session, pathname, router]);
 
   if (!session) return null;
