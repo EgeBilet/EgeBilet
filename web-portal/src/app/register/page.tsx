@@ -1,5 +1,11 @@
-import { Placeholder } from '../../components/Placeholder';
+import { Suspense } from 'react';
+import { RegisterForm } from './RegisterForm';
 
-export default function Page() {
-  return <Placeholder title="Kayıt ol" issue="WEB-03" />;
+export default function RegisterPage() {
+  // useSearchParams, derleme sırasında Suspense sınırı ister.
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  );
 }

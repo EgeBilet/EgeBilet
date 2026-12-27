@@ -1,6 +1,6 @@
-import type { EventDetail, OrderReason, OrderStatus, Role, TicketType } from '../api/types';
+import type { EventDetail, OrderReason, OrderStatus, TicketType } from '../api/types';
+import { SEED_USERS, type MockUser } from './users';
 
-export interface MockUser { userId: string; email: string; password: string; role: Role }
 export interface MockOrder {
   orderId: string; userId: string; ticketTypeId: string; quantity: number; idempotencyKey: string;
   status: OrderStatus; reason: OrderReason | null; createdAt: number; paymentStartedAt?: number;
@@ -15,10 +15,7 @@ interface Db {
 
 // Yalnızca mock için örnek hesaplar; gerçek bir sistemde geçerli değil.
 const seed = (): Db => ({
-  users: [
-    { userId: 'u-1', email: 'user@egebilet.test', password: 'mock-parola', role: 'USER' },
-    { userId: 'u-2', email: 'organizator@egebilet.test', password: 'mock-parola', role: 'ORGANIZER' },
-  ],
+  users: SEED_USERS.map((user) => ({ ...user })),
   events: [
     { id: 'e-1', organizerId: 'u-2', title: 'Kordon Caz Gecesi', startsAt: '2027-01-15T17:00:00Z', venue: 'Kordon Sahnesi, İzmir', description: 'Deniz kenarında açık hava caz konseri.' },
     { id: 'e-2', organizerId: 'u-2', title: 'Efes Antik Konserleri', startsAt: '2027-01-22T16:30:00Z', venue: 'Selçuk, İzmir', description: 'Antik tiyatroda konser.' },

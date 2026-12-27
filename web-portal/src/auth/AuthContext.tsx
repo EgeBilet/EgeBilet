@@ -3,9 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setUnauthorizedHandler } from '../api/client';
-import { api } from '../api/endpoints';
 import type { Credentials } from '../api/types';
 import { loginPath } from './redirect';
+import { authService, type NewAccount } from './service';
 import { decodeSession, tokenStore, type Session } from './token';
 
 interface Auth {
@@ -14,6 +14,8 @@ interface Auth {
   /** Oturum 401 ile düştü. */
   expired: boolean;
   login: (credentials: Credentials) => Promise<void>;
+  /** Yalnızca hesabı açar; oturum için ardından giriş yapılır. */
+  register: (account: NewAccount) => Promise<void>;
   logout: () => void;
 }
 
@@ -45,12 +47,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const actions = useMemo(
     () => ({
       async login(credentials: Credentials) {
-        const { accessToken } = await api.login(credentials);
+        const { accessToken } = await authService.login(credentials);
         const next = decodeSession(accessToken);
         if (!next) throw new Error('Geçersiz token');
         tokenStore.set(accessToken);
         setExpired(false);
         setSession(next);
+      },
+      async register(account: NewAccount) {
+        await authService.register(account);
       },
       logout() {
         tokenStore.clear();

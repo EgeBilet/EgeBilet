@@ -7,7 +7,8 @@ import { poll } from '../api/poll';
 import { safeReturnPath } from '../auth/redirect';
 import { decodeSession, tokenStore } from '../auth/token';
 import { resetDb } from '../mocks/db';
-import { handlers, mockToken } from '../mocks/handlers';
+import { handlers } from '../mocks/handlers';
+import { mockToken } from '../mocks/token';
 
 const server = setupServer(...handlers);
 const user = { userId: 'u-1', email: 'user@egebilet.test', role: 'USER' as const };
