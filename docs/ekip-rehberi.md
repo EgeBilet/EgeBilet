@@ -128,7 +128,7 @@ Ayrı bir rapor tutulmaz; rapor GitHub kayıtlarından çıkar.
 | Çalıştığının kanıtı | PR'daki test çıktısı ve ekran görüntüsü |
 | Neden böyle yaptık | Bu dosyadaki kararlar ve `mimari-akis.md` |
 
-- **Projects panosu:** `Status` (Yapılacak, Sürüyor, İncelemede, Bitti), `Hedef`, `Sorumlu`, `Sıra` ve `Puan` alanları. Pano görünümü günlük iş, tablo görünümü rapor içindir.
+- **[Projects panosu](https://github.com/orgs/EgeBilet/projects/1):** `Status` (Yapılacak, Sürüyor, İncelemede, Bitti), `Hedef`, `Sorumlu`, `Sıra` ve `Puan` alanları. Pano görünümü günlük iş, tablo görünümü rapor içindir.
 - **Hedef alanı:** `1 · Demo`, `2 · Yetişirse`, `3 · Demo sonrası`. İki günlük plandaki gruplarla aynıdır.
 - **Gün sonu notu:** grupta kişi başı üç satır: biten, sıradaki, engel.
 - Yeni bir ortak karar alınırsa aynı gün bu dosyaya PR ile eklenir.
