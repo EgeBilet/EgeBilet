@@ -48,6 +48,7 @@ Sunum veya Word taslağı bu depoyla çelişirse **depo geçerlidir**.
 | `401` hatalı e-posta veya parola | `BAD_CREDENTIALS` |
 | `403` rol veya sahiplik uymuyor | `FORBIDDEN` |
 | `409` kayıtlı e-posta | `EMAIL_TAKEN` |
+| `500` beklenmeyen hata | `INTERNAL_ERROR` |
 
 ### Kimlik ve token
 
@@ -62,7 +63,7 @@ Sunum veya Word taslağı bu depoyla çelişirse **depo geçerlidir**.
 
 - Kullanıcı kimliğini istek gövdesinden değil, **token'daki `sub` alanından** alın.
 - Rol tek başına yetmez; sahiplik kontrolünü (`organizerId`, `userId`) her servis kendisi yapar.
-- Kopyalanabilir Spring güvenlik ayarı IDN-04 ile gelecek. O zamana kadar bu sözleşmeye göre ilerleyin.
+- Kopyalanabilir Spring güvenlik ayarı ve adımları IDN-04 PR'ındaki `docs/guvenlik-ayari.md` dosyasında.
 
 ### Java servisleri
 
@@ -131,7 +132,7 @@ Ayrı bir rapor tutulmaz; rapor GitHub kayıtlarından çıkar.
 - **[Projects panosu](https://github.com/orgs/EgeBilet/projects/1):** `Status` (Yapılacak, Sürüyor, İncelemede, Bitti), `Hedef`, `Sorumlu`, `Sıra` ve `Puan` alanları. Pano görünümü günlük iş, tablo görünümü rapor içindir.
 - **Hedef alanı:** `1 · Demo`, `2 · Yetişirse`, `3 · Demo sonrası`. İki günlük plandaki gruplarla aynıdır.
 - **Gün sonu notu:** grupta kişi başı üç satır: biten, sıradaki, engel.
-- Yeni bir ortak karar alınırsa aynı gün bu dosyaya PR ile eklenir.
+- Bu dosya her PR'da değil, **yalnızca ortak bir karar değişince** güncellenir. İlerleme panoda, servise özel bilgi servisin kendi README'sinde durur.
 
 ## Yapay zekâ asistanıyla çalışırken
 
