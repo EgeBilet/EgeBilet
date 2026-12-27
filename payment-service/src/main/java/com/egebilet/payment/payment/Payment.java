@@ -74,4 +74,8 @@ public class Payment {
 		return providerReference;
 	}
 
+	void setProviderReference(String providerReference) {
+		this.providerReference = providerReference;
+	}
+
 }
