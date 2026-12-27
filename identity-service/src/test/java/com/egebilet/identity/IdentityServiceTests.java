@@ -2,6 +2,7 @@ package com.egebilet.identity;
 
 import java.util.Locale;
 
+import com.egebilet.identity.user.EmailTakenException;
 import com.egebilet.identity.user.Role;
 import com.egebilet.identity.user.User;
 import com.egebilet.identity.user.UserService;
@@ -11,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -49,7 +49,7 @@ class IdentityServiceTests {
 		users.create("ayni@egebilet.test", "parola-1234", Role.USER);
 
 		assertThatThrownBy(() -> users.create("AYNI@EgeBilet.test", "parola-1234", Role.USER))
-			.isInstanceOf(DataIntegrityViolationException.class);
+			.isInstanceOf(EmailTakenException.class);
 	}
 
 	@Test
