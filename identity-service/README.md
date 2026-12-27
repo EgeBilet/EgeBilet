@@ -32,3 +32,11 @@ Anahtar üretme (çıktıyı yalnızca git'e girmeyen `.env` dosyasında sakla):
 ```bash
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 | tr -d '\n'
 ```
+
+## Demo hesapları
+
+`local` profiliyle açılınca `user@egebilet.test` (`USER`) ve `organizator@egebilet.test` (`ORGANIZER`) oluşur. Parola web-portal'daki örnek hesaplarla aynıdır (`DemoUsers.java`). Başka profilde açılmaz.
+
+```bash
+SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+```

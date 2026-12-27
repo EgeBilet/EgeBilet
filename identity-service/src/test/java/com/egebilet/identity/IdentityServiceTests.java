@@ -53,6 +53,11 @@ class IdentityServiceTests {
 	}
 
 	@Test
+	void demoHesaplariYerelProfilDisindaAcilmaz() {
+		assertThat(users.findByEmail("user@egebilet.test")).isEmpty();
+	}
+
+	@Test
 	void turkceYereldeBuyukIHarfiDogruCevrilir() {
 		Locale previous = Locale.getDefault();
 		Locale.setDefault(Locale.of("tr", "TR"));
