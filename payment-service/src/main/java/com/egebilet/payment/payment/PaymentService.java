@@ -41,7 +41,7 @@ public class PaymentService {
 	/**
 	 * Ödemeyi kaydeder ve sağlayıcıda oturum açar. Komut tekrar gelirse ikinci oturum açılmaz; önceki deneme
 	 * oturum açılmadan yarım kaldıysa kaldığı yerden sürer. Sağlayıcı çağrısı sırasında veritabanı işlemi açık
-	 * tutulmaz.
+	 * tutulmaz. Tutar 0 ise (ücretsiz bilet) sağlayıcıya gidilmez, ödeme hemen alınmış sayılır.
 	 */
 	public void create(UUID messageId, CreatePayment command) {
 		if (processedMessages.contains(messageId)) {
@@ -57,6 +57,13 @@ public class PaymentService {
 					command.currency(), command.expiresAt())));
 		if (payment.getStatus() != PaymentStatus.PENDING || payment.getPaymentUrl() != null) {
 			processedMessages.add(messageId);
+			return;
+		}
+		if (payment.getAmount() == 0) {
+			transaction.executeWithoutResult(status -> {
+				recordSuccess(payment, null);
+				processedMessages.add(messageId);
+			});
 			return;
 		}
 		ProviderSession session = provider.openSession(payment);
@@ -77,12 +84,14 @@ public class PaymentService {
 	/** Ödeme alındı. Bildirim tekrar gelirse ikinci PaymentSucceeded yazılmaz. */
 	public void succeed(String providerReference, String providerPaymentId) {
 		Payment payment = require(providerReference);
-		transaction.executeWithoutResult(status -> {
-			if (payments.markSucceeded(payment.getId(), providerPaymentId) == 1) {
-				outbox.add("PaymentSucceeded", payment.getOrderId(),
-						Map.of("orderId", payment.getOrderId(), "paymentId", payment.getId()));
-			}
-		});
+		transaction.executeWithoutResult(status -> recordSuccess(payment, providerPaymentId));
+	}
+
+	private void recordSuccess(Payment payment, String providerPaymentId) {
+		if (payments.markSucceeded(payment.getId(), providerPaymentId) == 1) {
+			outbox.add("PaymentSucceeded", payment.getOrderId(),
+					Map.of("orderId", payment.getOrderId(), "paymentId", payment.getId()));
+		}
 	}
 
 	/** Oturum kesin olarak başarısız oldu; reddedilen tek kart denemesi için çağrılmaz. */

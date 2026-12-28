@@ -37,6 +37,7 @@ iyzico alıcının ad, kimlik no ve adresini ister; sandbox'a sabit test bilgisi
 - `payment.commands` topic'inden `CreatePayment` ve `CancelPayment` okunur.
 - `GET /api/v1/payments/{orderId}/session` ödeme adresini yalnızca sipariş sahibine verir. Oturum hazır değilse, kapatıldıysa veya süresi dolduysa `404` döner.
 - iyzico'da açık formu kapatan bir işlem bulunamadı; iptalde adres artık verilmez. Geç gelen ödeme de `PaymentSucceeded` olarak bildirilir; Order iadeyi başlatır (PAY-05).
+- Tutar 0 ise (ücretsiz bilet) ödeme sayfası açılmaz; ödeme hemen `SUCCEEDED` olur ve `PaymentSucceeded` gönderilir.
 - İşlenemeyen mesaj 1, 2, 4 saniye arayla yeniden denenir, sonra `payment.commands.dlt` topic'ine yazılır.
 
 ## Ödeme sonucu ve webhook

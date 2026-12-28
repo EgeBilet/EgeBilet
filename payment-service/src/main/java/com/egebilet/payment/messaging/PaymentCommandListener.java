@@ -59,7 +59,7 @@ class PaymentCommandListener {
 			CreatePayment command = json.treeToValue(payload, CreatePayment.class);
 			require(command.orderId() != null && command.userId() != null && command.expiresAt() != null,
 					"orderId, userId ve expiresAt zorunlu");
-			require(command.amount() > 0, "amount sıfırdan büyük olmalı");
+			require(command.amount() >= 0, "amount eksi olamaz");
 			require("TRY".equals(command.currency()), "currency TRY olmalı");
 			return command;
 		}

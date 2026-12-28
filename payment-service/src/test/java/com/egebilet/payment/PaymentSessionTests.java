@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -50,6 +51,9 @@ class PaymentSessionTests {
 
 	@Autowired
 	PaymentRepository payments;
+
+	@Autowired
+	JdbcClient jdbc;
 
 	@Autowired
 	MockMvc mvc;
@@ -132,10 +136,37 @@ class PaymentSessionTests {
 		}
 	}
 
+	@Test
+	void ucretsizSiparisOdemeSayfasiAcilmadanTamamlanir() throws Exception {
+		createPayment(0, Instant.now().plusSeconds(600));
+		createPayment(0, Instant.now().plusSeconds(600));
+		waitForEarlierMessages();
+
+		assertThat(payment().getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+		assertThat(payment().getProviderReference()).isNull();
+		assertThat(jdbc.sql("select count(*) from outbox where message_key = ? and payload like '%PaymentSucceeded%'")
+			.param(orderId.toString())
+			.query(Integer.class)
+			.single()).isEqualTo(1);
+		session(userId).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
+	}
+
+	@Test
+	void eksiTutarKabulEdilmez() {
+		createPayment(-1, Instant.now().plusSeconds(600));
+		waitForEarlierMessages();
+
+		assertThat(payments.findByOrderId(orderId)).isEmpty();
+	}
+
 	private void createPayment(Instant expiresAt) {
+		createPayment(15050, expiresAt);
+	}
+
+	private void createPayment(long amount, Instant expiresAt) {
 		send("CreatePayment", """
-				{"orderId":"%s","userId":"%s","amount":15050,"currency":"TRY","expiresAt":"%s","yeniAlan":1}"""
-			.formatted(orderId, userId, expiresAt));
+				{"orderId":"%s","userId":"%s","amount":%d,"currency":"TRY","expiresAt":"%s","yeniAlan":1}"""
+			.formatted(orderId, userId, amount, expiresAt));
 	}
 
 	private void send(String type, String payload) {
