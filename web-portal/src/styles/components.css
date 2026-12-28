@@ -131,8 +131,10 @@ textarea.field__input { padding: 12px 14px; }
 .card--form { width: 100%; max-width: 816px; }
 .form { display: flex; flex-direction: column; gap: 16px; }
 .form__row { display: grid; gap: 16px; }
-.form__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.form__actions { display: flex; flex-direction: column; gap: 12px; }
 
 @media (min-width: 768px) {
   .form__row { grid-template-columns: 1fr 1fr; align-items: start; }
+  .form__actions { flex-direction: row; }
+  .form__actions .button { min-width: 260px; }
 }

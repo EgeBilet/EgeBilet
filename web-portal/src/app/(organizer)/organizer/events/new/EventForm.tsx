@@ -70,12 +70,12 @@ export function EventForm() {
     <Card className="card--form">
       <ErrorAlert error={submitError} />
       <form className="form" onSubmit={handleSubmit} onChange={clearError} noValidate>
-        <Field label="Etkinlik adı" name="title" maxLength={MAX_LENGTH} required error={errors.title} />
+        <Field label="Etkinlik adı" name="title" placeholder="Kordon Caz Gecesi" maxLength={MAX_LENGTH} required error={errors.title} />
         <div className="form__row">
           <Field label="Tarih ve saat" name="startsAt" type="datetime-local" required error={errors.startsAt} />
-          <Field label="Mekân" name="venue" maxLength={MAX_LENGTH} required error={errors.venue} />
+          <Field label="Mekân" name="venue" placeholder="Kordon Sahnesi, İzmir" maxLength={MAX_LENGTH} required error={errors.venue} />
         </div>
-        <TextAreaField label="Açıklama" name="description" rows={4} required error={errors.description} />
+        <TextAreaField label="Açıklama" name="description" placeholder="Açık hava caz konseri" rows={4} required error={errors.description} />
         <div className="form__actions">
           <Button type="submit" busy={busy}>{busy ? 'Oluşturuluyor…' : 'Etkinliği oluştur'}</Button>
         </div>
