@@ -6,7 +6,7 @@
 CREATE TABLE event_copy (
     event_id      uuid         PRIMARY KEY,
     organizer_id  uuid         NOT NULL,
-    title         varchar(200) NOT NULL,
+    title         varchar(255) NOT NULL,
     starts_at     timestamptz  NOT NULL,
     received_at   timestamptz  NOT NULL DEFAULT now()
 );
