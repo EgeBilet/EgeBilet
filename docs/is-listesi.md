@@ -258,7 +258,7 @@ Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P1 · Bağımlı
 
 - [ ] `CreatePayment` sağlayıcıda test oturumu açar
 - [ ] Session ucu ödeme adresini yalnızca sipariş sahibine verir
-- [ ] `CancelPayment` sağlayıcıdaki oturumu kapatır, session ucu `404` döner
+- [ ] `CancelPayment` oturumu Payment tarafında kapatır, session ucu `404` döner
 - [ ] `expiresAt` geçmiş `CreatePayment` için oturum açılmaz
 
 ### PAY-04 · Webhook ve ödeme sonucu

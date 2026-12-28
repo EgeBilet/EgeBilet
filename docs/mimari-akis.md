@@ -90,7 +90,7 @@ Order servisi yalnızca aşağıdaki geçişleri yapar. Tabloda olmayan her duru
 - **Telafi adımları:** `ReleaseTicket` ve `RefundPayment`. İkisi de tekrar çağrılınca ek etki yaratmaz.
 - **İade başarısız olursa:** Payment tekrar dener, sipariş `REFUND_PENDING` kalır.
 - **Bilet durumu:** `AVAILABLE → RESERVED → SOLD`; bırakma veya süre dolmasıyla tekrar `AVAILABLE`.
-- **Ödeme oturumunu kapatma:** `CancelPayment` gelince Payment sağlayıcıdaki oturumu kapatır ve session ucu `404` döner. Ödeme zaten alınmışsa bir şey yapmaz; `PaymentSucceeded` iade yolunu başlatır. `expiresAt` geçmiş bir `CreatePayment` için oturum açılmaz.
+- **Ödeme oturumunu kapatma:** `CancelPayment` gelince oturum Payment tarafında kapatılır ve session ucu `404` döner. Ödeme zaten alınmışsa bir şey yapmaz; `PaymentSucceeded` iade yolunu başlatır. `expiresAt` geçmiş bir `CreatePayment` için oturum açılmaz.
 
 ### Takılan siparişler
 
