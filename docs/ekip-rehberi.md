@@ -50,8 +50,10 @@ Sunum veya Word taslağı bu depoyla çelişirse **depo geçerlidir**.
 | `404` etkinlik yok | `EVENT_NOT_FOUND` |
 | `404` sipariş yok | `ORDER_NOT_FOUND` |
 | `404` ödeme oturumu hazır değil veya kapatıldı | `SESSION_NOT_FOUND` |
+| `404` böyle bir adres yok (gateway) | `NOT_FOUND` |
 | `409` kayıtlı e-posta | `EMAIL_TAKEN` |
 | `500` beklenmeyen hata | `INTERNAL_ERROR` |
+| `503` servis kapalı veya yanıt vermiyor (gateway) | `SERVICE_UNAVAILABLE` |
 
 ### Kimlik ve token
 

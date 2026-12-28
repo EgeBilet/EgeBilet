@@ -70,7 +70,7 @@ GATEWAY_URL=http://localhost:8080
 | `/register` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
 | `/tickets` | `USER` | WEB-06 |
-| `/organizer/events/new` | `ORGANIZER` | ORG-01 |
+| `/organizer/events/new` | `ORGANIZER` | Hazır |
 | `/organizer/events/{id}/ticket-types` | `ORGANIZER` | ORG-02 |
 
 ## Yeni ekran yazarken

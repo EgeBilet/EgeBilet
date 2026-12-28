@@ -1,5 +1,10 @@
-import { Placeholder } from '../../../../../components/Placeholder';
+import { EventForm } from './EventForm';
 
-export default function Page() {
-  return <Placeholder title="Yeni etkinlik" issue="ORG-01" />;
+export default function NewEventPage() {
+  return (
+    <>
+      <h1>Yeni etkinlik</h1>
+      <EventForm />
+    </>
+  );
 }
