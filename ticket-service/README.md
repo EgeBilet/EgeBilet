@@ -11,3 +11,13 @@ cd ticket-service
 
 Tablolar `src/main/resources/db/migration/` altındaki Flyway dosyalarıyla kurulur:
 `event_copy`, `ticket_type`, `reservation`, `ticket`, `processed_message`, `outbox`.
+
+
+## Kafka
+
+| Topic | Yön | Mesaj |
+| --- | --- | --- |
+| `event.events` | okur | `EventPublished` → `event_copy` tablosuna yazılır (TCK-02) |
+
+Aynı `messageId` ikinci kez gelirse atlanır (`processed_message`).
+Docker'da çalışırken Kafka adresi `SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:19092` ile değişir.
