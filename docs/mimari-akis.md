@@ -42,6 +42,33 @@ Her veri tek bir servise aittir; diğerleri onu API veya mesajla alır.
 
 Ticket, etkinliği `EventPublished` olayıyla öğrenir ve gereken alanların kopyasını tutar.
 
+## Genel mimari
+
+Düz çizgi senkron çağrı (e-posta SMTP, diğerleri HTTP), kesikli çizgi Kafka üzerinden asenkron mesajdır.
+
+```mermaid
+flowchart LR
+    W[web-portal] --> G[api-gateway]
+    G --> I[identity-service]
+    G --> E[event-service]
+    G --> T[ticket-service]
+    G --> O[order-service]
+    G --> P[payment-service]
+    P --> S([Ödeme sağlayıcısı])
+    E -.-> K{{Kafka}}
+    T <-.-> K
+    O <-.-> K
+    P <-.-> K
+    K -.-> N[notification-service]
+    N --> M([E-posta: Mailpit])
+```
+
+Şemada sade kalsın diye çizilmeyenler:
+
+- **Veritabanı:** gateway ve web-portal dışındaki her servisin kendi PostgreSQL veritabanı vardır.
+- **Açık anahtar:** gateway ve token doğrulayan servisler, anahtarı identity-service'ten doğrudan alır (JWKS).
+- **Webhook:** sağlayıcı ödeme sonucunu payment-service'e gateway üzerinden bildirir (`POST /payments/webhook`).
+
 ## Satın alma akışı (saga)
 
 Akış, Order servisinin yönettiği (orchestrated) bir saga'dır.
@@ -171,9 +198,34 @@ Tüm uçlar gateway üzerinden ve `/api/v1` öneki ile çağrılır.
 | `POST /payments/webhook` | Payment | sağlayıcı imzası | sağlayıcıya özgü | `200` | `400` |
 | `GET /tickets/me` | Ticket | `USER` | - | `200` [ticketCode, eventTitle, ticketType] | `401` |
 
-- **Hata gövdesi:** `{ "code": "...", "message": "...", "correlationId": "..." }`
+- **Ortak hatalar:** token isteyen her uç `401`; ilgili servis kapalıysa veya zamanında yanıt vermezse her uç gateway'den `503` dönebilir. Tabloda tekrar yazılmaz.
 - **Asenkron davranış:** `POST /orders` hemen döner; web `GET /orders/{id}` ucunu 2 saniyede bir sorgular.
 - **Gecikme:** yeni etkinlik Ticket'a birkaç saniye sonra ulaşır; o sırada bilet türü uçları `404` dönebilir.
+
+### Hata gövdesi
+
+Gateway dahil her servis aynı gövdeyi döner:
+
+```json
+{ "code": "EVENT_NOT_FOUND", "message": "Etkinlik bulunamadı.", "correlationId": "7f0c..." }
+```
+
+- **`code`:** büyük harfli sabit; istemci buna göre karar verir. Liste [ekip rehberinde](ekip-rehberi.md#uçlar); yeni kod önce oraya eklenir.
+- **`message`:** kullanıcıya gösterilebilecek Türkçe metin; değişebilir, istemci buna göre karar vermez.
+- **`correlationId`:** hatayı üreten servis üretir. `500` ve `503` için aynı değer loga da yazılır. Mesaj zarfındaki `correlationId` (= orderId) ile aynı şey değildir.
+- Gateway, servisten gelen hata yanıtını değiştirmeden iletir.
+
+### OpenAPI
+
+Yukarıdaki tablo sözleşmedir. OpenAPI elle yazılmaz, her servis kendi kodundan üretir (`springdoc-openapi-starter-webmvc-ui`); sahibi o servisin sorumlusudur.
+
+| Adres (servisin kendi portunda) | İçerik |
+| --- | --- |
+| `/v3/api-docs` | OpenAPI dosyası (JSON) |
+| `/swagger-ui.html` | Deneme arayüzü |
+
+- İki adres token istemez ve gateway üzerinden açılmaz. Örnek: <http://localhost:8082/swagger-ui.html>
+- Üretilen dosya tabloyla çelişirse kod düzeltilir. Sözleşme değişecekse önce tablo güncellenir.
 
 ## Veri biçimleri
 
