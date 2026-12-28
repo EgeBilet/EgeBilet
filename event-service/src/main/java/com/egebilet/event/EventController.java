@@ -28,8 +28,11 @@ class EventController {
 
 	private final EventRepository events;
 
-	EventController(EventRepository events) {
+	private final EventPublisher publisher;
+
+	EventController(EventRepository events, EventPublisher publisher) {
 		this.events = events;
+		this.publisher = publisher;
 	}
 
 	@GetMapping
@@ -54,6 +57,7 @@ class EventController {
 		UUID organizerId = UUID.fromString(user.getSubject());
 		Event event = events.save(new Event(organizerId, request.title(), request.startsAt(), request.venue(),
 				request.description()));
+		publisher.publish(event);
 		return new CreateEventResponse(event.getId());
 	}
 
