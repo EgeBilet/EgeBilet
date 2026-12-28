@@ -48,7 +48,7 @@ class OrderCompletedTests {
 	}
 
 	@Test
-	void createsPendingRecord() {
+	void createsRecordAndMarksItSent() {
 		send(message(messageId, orderId));
 
 		awaitRecord(orderId);
@@ -56,8 +56,7 @@ class OrderCompletedTests {
 			assertThat(record.getOrderId()).isEqualTo(orderId);
 			assertThat(record.getMessageId()).isEqualTo(messageId);
 			assertThat(record.getEmail()).isEqualTo("ayse@example.com");
-			assertThat(record.getStatus()).isEqualTo(NotificationStatus.PENDING);
-			assertThat(record.getCreatedAt()).isNotNull();
+			assertThat(record.getSentAt()).isAfterOrEqualTo(record.getCreatedAt());
 		});
 	}
 
@@ -92,12 +91,12 @@ class OrderCompletedTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "{bozuk", "null", "{}",
 			"""
-			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted"}""",
+			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted","version":1}""",
 			"""
-			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted","payload":
+			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted","version":1,"payload":
 			{"orderId":"6f1c1a52-0000-4000-8000-000000000002","email":"a@example.com","eventTitle":"x","ticketCodes":[]}}""",
 			"""
-			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted","payload":
+			{"messageId":"6f1c1a52-0000-4000-8000-000000000001","type":"OrderCompleted","version":1,"payload":
 			{"orderId":"6f1c1a52-0000-4000-8000-000000000002","email":" ","eventTitle":"x","ticketCodes":["A"]}}""" })
 	void invalidMessageDoesNotBlockNextOnes(String invalid) {
 		send(invalid);
@@ -122,7 +121,8 @@ class OrderCompletedTests {
 
 	private void awaitRecord(UUID id) {
 		await().atMost(Duration.ofSeconds(20))
-			.untilAsserted(() -> assertThat(notifications.findByOrderId(id)).isPresent());
+			.untilAsserted(() -> assertThat(notifications.findByOrderId(id))
+				.hasValueSatisfying(record -> assertThat(record.getStatus()).isEqualTo(NotificationStatus.SENT)));
 	}
 
 	private void send(String message) {

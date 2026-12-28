@@ -37,6 +37,9 @@ public class Notification {
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt = Instant.now();
 
+	/** E-posta gönderilene kadar boştur. */
+	private Instant sentAt;
+
 	protected Notification() {
 		// JPA için
 	}
@@ -45,6 +48,11 @@ public class Notification {
 		this.orderId = orderId;
 		this.messageId = messageId;
 		this.email = email;
+	}
+
+	void markSent() {
+		this.status = NotificationStatus.SENT;
+		this.sentAt = Instant.now();
 	}
 
 	public UUID getId() {
@@ -69,6 +77,10 @@ public class Notification {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	public Instant getSentAt() {
+		return sentAt;
 	}
 
 }

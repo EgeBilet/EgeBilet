@@ -5,7 +5,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class NotificationService {
@@ -14,24 +13,31 @@ class NotificationService {
 
 	private final NotificationRepository notifications;
 
-	NotificationService(NotificationRepository notifications) {
+	private final TicketMailSender mail;
+
+	NotificationService(NotificationRepository notifications, TicketMailSender mail) {
 		this.notifications = notifications;
+		this.mail = mail;
 	}
 
 	/**
-	 * Sipariş için gönderim kaydı açar. Aynı mesaj veya aynı sipariş yeniden gelirse ikinci kayıt
-	 * oluşmaz; order_id sütunu veritabanında da benzersizdir.
+	 * Sipariş için gönderim kaydı açar ve e-postayı gönderir. E-postası gitmiş sipariş yeniden
+	 * gelirse atlanır; kayıt {@code PENDING} kaldıysa gönderim yeniden denenir.
+	 * <p>
+	 * Kayıt gönderimden önce ayrı bir işlemde yazılır, böylece gönderilemeyen siparişler tabloda
+	 * görünür. Gönderimden hemen sonra çökülürse ikinci e-posta gidebilir; bu risk kabul edildi (NTF-03).
 	 */
-	@Transactional
 	void handle(UUID messageId, OrderCompleted order) {
-		if (notifications.findByOrderId(order.orderId()).isPresent()) {
-			log.info("Sipariş için kayıt zaten var, mesaj atlandı: orderId={}, messageId={}", order.orderId(),
-					messageId);
+		Notification notification = notifications.findByOrderId(order.orderId())
+			.orElseGet(() -> notifications.save(new Notification(order.orderId(), messageId, order.email())));
+		if (notification.getStatus() == NotificationStatus.SENT) {
+			log.info("E-posta zaten gönderilmiş, mesaj atlandı: orderId={}, messageId={}", order.orderId(), messageId);
 			return;
 		}
-		notifications.save(new Notification(order.orderId(), messageId, order.email()));
-		log.info("Gönderim kaydı oluşturuldu: orderId={}, bilet sayısı={}", order.orderId(),
-				order.ticketCodes().size());
+		mail.send(order);
+		notification.markSent();
+		notifications.save(notification);
+		log.info("E-posta gönderildi: orderId={}, bilet sayısı={}", order.orderId(), order.ticketCodes().size());
 	}
 
 }
