@@ -1,11 +1,8 @@
 package com.egebilet.gateway;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,12 +16,13 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-/** Gerçek servisler yerine, aldığı isteği geri yazan sahte servisler kullanılır. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 class RoutingTests {
 
 	private static final String WEB_PORTAL = "http://localhost:3000";
+
+	private static final String AUTHORIZATION = "Bearer " + FakeServices.validToken();
 
 	@Autowired
 	private RestTestClient client;
@@ -32,7 +30,7 @@ class RoutingTests {
 	@DynamicPropertySource
 	static void fakeServices(DynamicPropertyRegistry registry) throws IOException {
 		for (String service : new String[] { "identity", "event", "ticket", "order", "payment" }) {
-			String url = startFakeService(service);
+			String url = FakeServices.start(service);
 			registry.add(service.toUpperCase(Locale.ROOT) + "_SERVICE_URL", () -> url);
 		}
 	}
@@ -54,31 +52,33 @@ class RoutingTests {
 	void routesToOwningServiceWithoutChangingPath(String method, String path, String service) {
 		client.method(HttpMethod.valueOf(method))
 			.uri(path)
+			.header("Authorization", AUTHORIZATION)
 			.exchange()
 			.expectStatus()
 			.isOk()
 			.expectBody(String.class)
-			.isEqualTo("%s|%s %s|null|".formatted(service, method, path));
+			.isEqualTo("%s|%s %s|%s|".formatted(service, method, path, AUTHORIZATION));
 	}
 
 	@Test
-	void forwardsTokenAndBody() {
+	void forwardsBody() {
 		client.post()
 			.uri("/api/v1/events")
-			.header("Authorization", "Bearer abc")
+			.header("Authorization", AUTHORIZATION)
 			.contentType(MediaType.APPLICATION_JSON)
 			.body("{\"title\":\"Caz\"}")
 			.exchange()
 			.expectStatus()
 			.isOk()
 			.expectBody(String.class)
-			.isEqualTo("event|POST /api/v1/events|Bearer abc|{\"title\":\"Caz\"}");
+			.isEqualTo("event|POST /api/v1/events|" + AUTHORIZATION + "|{\"title\":\"Caz\"}");
 	}
 
 	@Test
 	void unknownPathReturnsCommonErrorBody() {
 		client.get()
 			.uri("/api/v1/yok")
+			.header("Authorization", AUTHORIZATION)
 			.exchange()
 			.expectStatus()
 			.isNotFound()
@@ -109,24 +109,6 @@ class RoutingTests {
 			.header("Access-Control-Request-Method", "POST")
 			.header("Access-Control-Request-Headers", "authorization,content-type")
 			.exchange();
-	}
-
-	/** Yanıt: {@code servis|yöntem yol|Authorization|gövde}. */
-	private static String startFakeService(String name) throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-		server.createContext("/", exchange -> {
-			String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-			byte[] response = "%s|%s %s|%s|%s"
-				.formatted(name, exchange.getRequestMethod(), exchange.getRequestURI(),
-						exchange.getRequestHeaders().getFirst("Authorization"), body)
-				.getBytes(StandardCharsets.UTF_8);
-			exchange.getResponseHeaders().set("Content-Type", "text/plain;charset=UTF-8");
-			exchange.sendResponseHeaders(200, response.length);
-			exchange.getResponseBody().write(response);
-			exchange.close();
-		});
-		server.start();
-		return "http://localhost:" + server.getAddress().getPort();
 	}
 
 }

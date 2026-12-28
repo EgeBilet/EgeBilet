@@ -13,6 +13,12 @@ spring:
       connect-timeout: 2s
       # Web portal 10 saniyede vazgeçer; gateway ondan önce 503 dönmeli.
       read-timeout: 5s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Token imzasını doğrulayan açık anahtar.
+          jwk-set-uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}/.well-known/jwks.json
   cloud:
     gateway:
       server:
