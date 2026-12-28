@@ -18,14 +18,14 @@ Bu dosyayı Jira veya GitHub Issues'a aktaran kişi ya da agent için:
 
 | Sorumlu | Alan | İş sayısı | Puan | Hesap adı |
 | --- | --- | --- | --- | --- |
-| Melisa Ronay Seven | api-gateway, organizatör ekranları, mimari | 5 | 21 | |
-| Vesile Çelik | web-portal, Figma | 6 | 21 | |
-| Buket Uğurlu | ticket-service | 6 | 22 | |
-| Ahmet Emre Harsa | order-service, mesajlaşma | 6 | 24 | |
-| Eray Keskiner | notification-service, Docker Compose, entegrasyon | 5 | 21 | |
-| Muhsin Onur Kılınç | event-service, CI, izleme, uçtan uca test | 6 | 21 | |
-| Berkay Uygur | identity-service | 5 | 21 | |
-| Kağan Eşbah | payment-service | 6 | 21 | |
+| Melisa Ronay Seven | api-gateway, organizatör ekranları, mimari | 7 | 29 | |
+| Vesile Çelik | web-portal, Figma | 9 | 29 | |
+| Buket Uğurlu | ticket-service | 8 | 30 | |
+| Ahmet Emre Harsa | order-service, mesajlaşma | 8 | 32 | |
+| Eray Keskiner | notification-service, Docker Compose, entegrasyon | 8 | 29 | |
+| Muhsin Onur Kılınç | event-service, CI, izleme, uçtan uca test | 8 | 29 | |
+| Berkay Uygur | identity-service | 7 | 29 | |
+| Kağan Eşbah | payment-service | 8 | 29 | |
 
 ## Issue durumları
 
@@ -368,3 +368,201 @@ Sorumlu: Muhsin Onur Kılınç · Epic: Entegrasyon · Puan: 5 · Öncelik: P2 �
 
 - [ ] Mutlu yol, tükendi, ödeme başarısız ve süre doldu senaryoları tekrar çalıştırılabilir
 - [ ] Demo adımları yazılı
+
+## İkinci tur: eksik temel özellikler
+
+Demo sonrasında yapılır. Birinci turdaki satın alma, ödeme ve bilet işleri bitmeden ikinci tura başlanmaz; istisna ARC-02.
+
+### Önem sırası
+
+| Sıra | Özellik | İşler |
+| --- | --- | --- |
+| 1 | Bilet iptali ve ücret iadesi | ORD-06, TCK-07, PAY-07, NTF-05, WEB-07, TST-02 |
+| 2 | Siparişlerim listesi | ORD-05, WEB-07 |
+| 3 | Şifre sıfırlama | IDN-06, NTF-04, NTF-06, WEB-08 |
+| 4 | Organizatör: etkinliklerim, düzenleme, satış özeti | EVT-04, TCK-08, ORG-03 |
+| 5 | Profil ve parola değiştirme | IDN-07, WEB-09 |
+| 6 | Etkinlik kategorisi | EVT-05, WEB-09, ORG-03 |
+
+### Dağılım
+
+Yeni işlerde herkese 8 puan düşer. Kullanıcı ekranları Vesile'de, organizatör ekranları Melisa'da kalır.
+
+| Sorumlu | 1 | 2 | 3 | Puan |
+| --- | --- | --- | --- | --- |
+| Melisa | ARC-02 (3) | ORG-03 (5) | | 8 |
+| Vesile | WEB-07 (3) | WEB-08 (3) | WEB-09 (2) | 8 |
+| Buket | TCK-07 (5) | TCK-08 (3) | | 8 |
+| Ahmet Emre | ORD-05 (3) | ORD-06 (5) | | 8 |
+| Eray | NTF-05 (3) | NTF-04 (3) | NTF-06 (2) | 8 |
+| Muhsin | EVT-04 (5) | EVT-05 (3) | | 8 |
+| Berkay | IDN-06 (5) | IDN-07 (3) | | 8 |
+| Kağan | PAY-07 (5) | TST-02 (3) | | 8 |
+
+### İptal ve iade kuralları (öneri, ARC-02 ile kesinleşir)
+
+- Yalnızca `COMPLETED` sipariş, sahibi tarafından iptal edilir.
+- Siparişin tamamı iptal edilir; tek bilet veya kısmi iade yoktur.
+- Etkinliğe 24 saatten az kaldıysa iptal reddedilir. Süreyi etkinlik tarihini bilen Ticket kontrol eder.
+- İade tutarı ödenen tutarın tamamıdır; kesinti yoktur.
+- Akış: Order iptali ister → Ticket biletleri geçersiz kılıp stoğu geri verir veya reddeder → Order `RefundPayment` gönderir → Payment iade eder → Notification e-posta yollar.
+
+### Bu turda da kapsam dışı
+
+Organizatörün etkinliği iptal etmesi (toplu iade), etkinlik tarihini değiştirme, kısmi iade, e-posta doğrulama, sosyal hesapla giriş, SMS, etkinlik görseli, kartta fiyat, sayfalama, giriş denemesi sınırı.
+
+### ARC-02 · İkinci tur sözleşmeleri
+Sorumlu: Melisa Ronay Seven · Epic: Mimari · Puan: 3 · Öncelik: P2 · Bağımlılık: yok
+
+- [ ] Yeni uçlar, mesajlar, sipariş durumları ve hata kodları `mimari-akis.md` ve ekip rehberinde yazılı
+- [ ] "Kapsam dışı" maddesi ikinci turla uyumlu
+- [ ] `/events/{id}/sales` gateway'de ticket-service'e gider, `/events/mine` token ister
+
+**Sınır (yapmaz):** servis kodu yazmaz; kuralları etkilenen sorumlularla birlikte netleştirir.
+
+### ORD-05 · Siparişlerim ucu
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, ORD-02
+
+- [ ] `GET /orders` yalnızca token sahibinin siparişlerini yeniden eskiye döner
+- [ ] Her satırda `orderId`, `status`, `reason`, `amount`, `currency`, `eventTitle` var
+
+**Sınır (yapmaz):** sayfalama ve filtre yok.
+
+### ORD-06 · Sipariş iptali ve iade akışı
+Sorumlu: Ahmet Emre Harsa · Epic: Order · Puan: 5 · Öncelik: P2 · Bağımlılık: ARC-02, ORD-04, TCK-07, PAY-05
+
+- [ ] `POST /orders/{id}/cancel` yalnızca sahibine ve `COMPLETED` siparişe açık
+- [ ] Ticket onaylarsa `RefundPayment` gönderilir, sipariş `REFUND_PENDING` → `REFUNDED` olur
+- [ ] Ticket reddederse sipariş `COMPLETED` kalır ve neden döner
+- [ ] Tekrarlanan istek ikinci iade başlatmaz
+
+**Sınır (yapmaz):** süre kuralını kendisi hesaplamaz, sağlayıcıyı çağırmaz.
+
+### TCK-07 · Bilet iptali ve stok iadesi
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 5 · Öncelik: P2 · Bağımlılık: ARC-02, TCK-06
+
+- [ ] İptal komutu biletleri geçersiz kılar ve stoğu geri verir
+- [ ] Süre kuralına uymayan istek reddedilir
+- [ ] Tekrar gelen komut stoğu iki kez artırmaz
+- [ ] İptal edilen bilet `GET /tickets/me` içinde geçerli görünmez
+
+**Sınır (yapmaz):** ücret iadesi ve e-posta işlerine karışmaz.
+
+### TCK-08 · Organizatör satış özeti
+Sorumlu: Buket Uğurlu · Epic: Ticket · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, TCK-06
+
+- [ ] `GET /events/{id}/sales` bilet türü başına satılan ve kalan adedi döner
+- [ ] Yalnızca etkinliğin organizatörü görür
+
+**Sınır (yapmaz):** alıcı bilgisi ve gelir raporu vermez.
+
+### PAY-07 · İade durumu ve başarısız iade takibi
+Sorumlu: Kağan Eşbah · Epic: Payment · Puan: 5 · Öncelik: P2 · Bağımlılık: ARC-02, PAY-05
+
+- [ ] Ödeme kaydında iade durumu ve zamanı tutulur
+- [ ] Sağlayıcı hata verirse iade sınırlı sayıda yeniden denenir, sonra loglanır
+- [ ] Sipariş sahibi ödeme ve iade durumunu sorgulayabilir
+- [ ] Sahte sağlayıcıyla başarısız iade denenebilir
+
+**Sınır (yapmaz):** iptale izin verilip verilmeyeceğine karar vermez.
+
+### TST-02 · İptal ve iade uçtan uca testleri
+Sorumlu: Kağan Eşbah · Epic: Entegrasyon · Puan: 3 · Öncelik: P2 · Bağımlılık: ORD-06, PAY-07, NTF-05
+
+- [ ] Başarılı iptal, süre geçmiş iptal, tekrarlanan istek ve başarısız iade senaryoları tekrar çalıştırılabilir
+- [ ] Deneme adımları yazılı
+
+**Sınır (yapmaz):** bulduğu hataları başka serviste kendisi düzeltmez, issue açar.
+
+### NTF-04 · Şifre sıfırlama e-postası
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, NTF-01, IDN-06
+
+- [ ] Sıfırlama mesajı gelince bağlantı içeren e-posta Mailpit'te görünür
+- [ ] Aynı mesaj iki e-posta göndermez
+
+**Sınır (yapmaz):** token üretmez ve doğrulamaz; token loga yazılmaz.
+
+### NTF-05 · İptal ve iade e-postası
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, NTF-02, ORD-06
+
+- [ ] İade tamamlanınca sipariş sahibine e-posta gider
+- [ ] Aynı sipariş için iki e-posta gitmez
+
+**Sınır (yapmaz):** iade tutarını hesaplamaz, mesajdakini yazar.
+
+### NTF-06 · Gerçek SMTP ayarı
+Sorumlu: Eray Keskiner · Epic: Notification · Puan: 2 · Öncelik: P2 · Bağımlılık: NTF-02
+
+- [ ] SMTP adresi ve kimlik bilgisi ortam değişkeninden alınır, depoda yer almaz
+- [ ] Yerelde varsayılan Mailpit kalır, ücretsiz bir sağlayıcıyla bir deneme yapılır
+
+**Sınır (yapmaz):** alan adı satın alma ve toplu e-posta yok.
+
+### EVT-04 · Organizatörün etkinlikleri ve düzenleme
+Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 5 · Öncelik: P2 · Bağımlılık: ARC-02, EVT-02
+
+- [ ] `GET /events/mine` yalnızca organizatörün kendi etkinliklerini döner
+- [ ] `PUT /events/{id}` ile sahibi ad, mekân ve açıklamayı değiştirir, başkası `403` alır
+
+**Sınır (yapmaz):** tarih değiştirme, etkinlik silme veya iptal yok.
+
+### EVT-05 · Etkinlik kategorisi
+Sorumlu: Muhsin Onur Kılınç · Epic: Event · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, EVT-02
+
+- [ ] Sabit bir kategori listesi var (konser, tiyatro, buluşma, diğer)
+- [ ] Oluşturma, liste ve detayda `category` alanı var
+- [ ] Eski etkinlikler yeni bir migration ile `diğer` olur
+
+**Sınır (yapmaz):** serbest etiket ve kategori yönetim ekranı yok.
+
+### IDN-06 · Şifre sıfırlama uçları
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 5 · Öncelik: P2 · Bağımlılık: ARC-02, IDN-02, MSG-02
+
+- [ ] Sıfırlama isteği, e-posta kayıtlı olsa da olmasa da aynı yanıtı döner
+- [ ] Token tek kullanımlık, en çok 30 dakika geçerli ve hash'li saklanır
+- [ ] Geçerli token ile yeni parola belirlenir, eskisiyle giriş yapılamaz
+
+**Sınır (yapmaz):** e-postayı kendisi göndermez, mesaj yayınlar.
+
+### IDN-07 · Profil ve parola değiştirme uçları
+Sorumlu: Berkay Uygur · Epic: Identity · Puan: 3 · Öncelik: P2 · Bağımlılık: ARC-02, IDN-04
+
+- [ ] Token sahibi e-posta, rol ve kayıt tarihini görür
+- [ ] Eski parola doğruysa yeni parola kaydedilir
+
+**Sınır (yapmaz):** e-posta veya rol değiştirme, hesap silme yok.
+
+### WEB-07 · Siparişlerim ve iptal ekranı
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P2 · Bağımlılık: ORD-05, ORD-06, WEB-05
+
+- [ ] Kullanıcı siparişlerini ve durumlarını görür
+- [ ] İptal öncesi onay istenir; reddedilirse neden gösterilir
+- [ ] İade sürüyor ve iade edildi halleri görünür
+
+**Sınır (yapmaz):** iptal kuralını tarayıcıda hesaplamaz.
+
+### WEB-08 · Şifremi unuttum ve yeni parola ekranları
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 3 · Öncelik: P2 · Bağımlılık: IDN-06, NTF-04
+
+- [ ] Giriş ekranından şifre sıfırlama istenir
+- [ ] E-postadaki bağlantıyla yeni parola belirlenir
+- [ ] Süresi dolmuş bağlantı anlaşılır bir mesaj gösterir
+
+**Sınır (yapmaz):** e-posta doğrulama ekranı yok.
+
+### WEB-09 · Profil ekranı ve kategori filtresi
+Sorumlu: Vesile Çelik · Epic: Web · Puan: 2 · Öncelik: P2 · Bağımlılık: IDN-07, EVT-05
+
+- [ ] Profilde bilgiler görünür ve parola değiştirilir
+- [ ] Liste kategoriye göre filtrelenir
+
+**Sınır (yapmaz):** organizatör formlarına dokunmaz (ORG-03).
+
+### ORG-03 · Organizatör: etkinliklerim ekranı
+Sorumlu: Melisa Ronay Seven · Epic: Web · Puan: 5 · Öncelik: P2 · Bağımlılık: EVT-04, EVT-05, TCK-08
+
+- [ ] Organizatör kendi etkinliklerini listeler ve düzenler
+- [ ] Etkinlik eklerken ve düzenlerken kategori seçilir
+- [ ] Bilet türü başına satılan ve kalan adet görünür
+
+**Sınır (yapmaz):** etkinlik iptali ve gelir raporu yok.

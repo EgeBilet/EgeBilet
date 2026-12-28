@@ -1,5 +1,5 @@
 import { Placeholder } from '../../../components/Placeholder';
 
 export default function Page() {
-  return <Placeholder title="Biletlerim" issue="WEB-06" />;
+  return <Placeholder title="Biletlerim" />;
 }

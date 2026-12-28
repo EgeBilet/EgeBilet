@@ -1,5 +1,6 @@
-import { Placeholder } from '../../../components/Placeholder';
+import { EventDetailView } from './EventDetailView';
 
-export default function Page() {
-  return <Placeholder title="Etkinlik detayı" issue="WEB-04" />;
+export default async function Page({ params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = await params;
+  return <EventDetailView eventId={eventId} />;
 }

@@ -14,7 +14,8 @@ npm run dev
 ```
 
 Tarayıcıda <http://localhost:3000> açılır. Durdurmak için terminalde `Ctrl+C`.
-Backend gerekmez; geliştirmede mock servis açıktır.
+Geliştirmede mock servis açıktır; **kayıt ve giriş gerçek API'ye gider**, gateway ve identity-service açık olmalıdır ([web-portal-03.md](web-portal-03.md#yerelde-çalıştırma)).
+Backend olmadan çalışmak için `web-portal/.env.local` içine `NEXT_PUBLIC_AUTH_SOURCE=mock` yazın.
 
 | Komut | İşi |
 | --- | --- |
@@ -27,6 +28,8 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 
 ### Mock hesapları
 
+`NEXT_PUBLIC_AUTH_SOURCE=mock` iken geçerlidir.
+
 | Rol | E-posta | Parola |
 | --- | --- | --- |
 | Kullanıcı | `user@egebilet.test` | `mock-parola` |
@@ -38,7 +41,6 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 
 ```bash
 NEXT_PUBLIC_USE_MOCKS=false
-NEXT_PUBLIC_AUTH_SOURCE=api
 GATEWAY_URL=http://localhost:8080
 ```
 
@@ -62,14 +64,27 @@ GATEWAY_URL=http://localhost:8080
 
 | Adres | Yetki | Durum |
 | --- | --- | --- |
-| `/` | açık | Sade etkinlik listesi (tasarım WEB-04) |
-| `/events/{id}` | açık | WEB-04 |
-| `/login` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
-| `/register` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
+| `/` | açık | Etkinlik listesi, arama ve tarih filtresi (WEB-04) |
+| `/events/{id}` | açık | Detay ve bilet türleri (WEB-04); [backend bekleyenler](#backend-gelince-güncellenecekler-web-04) |
+| `/login` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
+| `/register` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
 | `/tickets` | `USER` | WEB-06 |
 | `/organizer/events/new` | `ORGANIZER` | Hazır |
 | `/organizer/events/{id}/ticket-types` | `ORGANIZER` | ORG-02 |
+
+## Backend gelince güncellenecekler (WEB-04)
+
+Bilet türü uçları (TCK-03) hazır olmadan sözleşmeye göre yazıldı; gerçek ticket-service ile denenmedi.
+
+Bilet isteği `404`, `5xx` veya ağ hatasında 3 saniye arayla en çok 5 kez yeniden denenir. Sonra istek durur ve "Tekrar dene" butonu çıkar (`src/app/events/[eventId]/TicketPanel.tsx`).
+
+TCK-03 birleşince:
+
+- [ ] Bilet türleri, fiyat ve kalan adet gerçek serviste doğrulanır.
+- [ ] Tükendi hali gerçek serviste denenir.
+- [ ] Yeni etkinlikte "hazırlanıyor" halinin süresine bakılır; 15 saniye yetmiyorsa deneme sınırı artırılır.
+- [ ] "Satın al" butonu sipariş ucuna bağlanır (WEB-05, ORD-02 gerekir).
 
 ## Yeni ekran yazarken
 

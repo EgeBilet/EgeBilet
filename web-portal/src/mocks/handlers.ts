@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, passthrough } from 'msw';
 import type { Credentials, NewEvent, NewTicketType, Role } from '../api/types';
 import { decodeSession } from '../auth/token';
 import { db, save, type MockOrder } from './db';
@@ -7,6 +7,9 @@ import { mockToken } from './token';
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 const url = (path: string) => `${BASE}${path}`;
 const LATENCY = process.env.NODE_ENV === 'test' ? 0 : 300;
+
+// api: kayıt ve giriş gerçek gateway'e gider, diğer uçlar mock kalır.
+const REAL_AUTH = process.env.NEXT_PUBLIC_AUTH_SOURCE === 'api';
 
 const fail = (status: number, code: string, message: string) =>
   HttpResponse.json({ code, message, correlationId: crypto.randomUUID() }, { status });
@@ -57,8 +60,10 @@ export const handlers = [
   }),
 
   http.post(url('/auth/register'), async ({ request }) => {
+    if (REAL_AUTH) return passthrough();
     const body = (await request.json()) as Credentials & { role: Role };
     if (!body.email || !body.password) return fail(400, 'VALIDATION', 'E-posta ve parola zorunlu.');
+    body.email = body.email.toLowerCase();
     if (db.users.some((u) => u.email === body.email)) return fail(409, 'EMAIL_TAKEN', 'Bu e-posta zaten kayıtlı.');
     const userId = crypto.randomUUID();
     db.users.push({ ...body, userId });
@@ -67,8 +72,9 @@ export const handlers = [
   }),
 
   http.post(url('/auth/login'), async ({ request }) => {
+    if (REAL_AUTH) return passthrough();
     const { email, password } = (await request.json()) as Credentials;
-    const user = db.users.find((u) => u.email === email && u.password === password);
+    const user = db.users.find((u) => u.email === email.toLowerCase() && u.password === password);
     if (!user) return fail(401, 'BAD_CREDENTIALS', 'E-posta veya parola hatalı.');
     return HttpResponse.json({ accessToken: mockToken(user), expiresIn: 3600 });
   }),
