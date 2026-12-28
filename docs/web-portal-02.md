@@ -14,7 +14,8 @@ npm run dev
 ```
 
 Tarayıcıda <http://localhost:3000> açılır. Durdurmak için terminalde `Ctrl+C`.
-Backend gerekmez; geliştirmede mock servis açıktır.
+Geliştirmede mock servis açıktır; **kayıt ve giriş gerçek API'ye gider**, gateway ve identity-service açık olmalıdır ([web-portal-03.md](web-portal-03.md#yerelde-çalıştırma)).
+Backend olmadan çalışmak için `web-portal/.env.local` içine `NEXT_PUBLIC_AUTH_SOURCE=mock` yazın.
 
 | Komut | İşi |
 | --- | --- |
@@ -27,6 +28,8 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 
 ### Mock hesapları
 
+`NEXT_PUBLIC_AUTH_SOURCE=mock` iken geçerlidir.
+
 | Rol | E-posta | Parola |
 | --- | --- | --- |
 | Kullanıcı | `user@egebilet.test` | `mock-parola` |
@@ -38,7 +41,6 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 
 ```bash
 NEXT_PUBLIC_USE_MOCKS=false
-NEXT_PUBLIC_AUTH_SOURCE=api
 GATEWAY_URL=http://localhost:8080
 ```
 
@@ -64,8 +66,8 @@ GATEWAY_URL=http://localhost:8080
 | --- | --- | --- |
 | `/` | açık | Sade etkinlik listesi (tasarım WEB-04) |
 | `/events/{id}` | açık | WEB-04 |
-| `/login` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
-| `/register` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
+| `/login` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
+| `/register` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
 | `/tickets` | `USER` | WEB-06 |
 | `/organizer/events/new` | `ORGANIZER` | ORG-01 |

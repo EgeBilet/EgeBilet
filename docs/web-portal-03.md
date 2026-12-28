@@ -2,7 +2,7 @@
 
 Sözleşmeler: [mimari-akis.md](mimari-akis.md). Çalıştırma ve klasör yapısı: [web-portal-02.md](web-portal-02.md).
 
-> **Not:** Ekranlar şu an **statik veriyle** çalışır ve ağ isteği atmaz. Backend hazır olunca API'ye geçirilmelidir: [aşağıdaki nota](#backend-hazır-olunca-statik-veriden-apiye-geçiş) bakın.
+Ekranlar gateway üzerinden identity-service ile haberleşir: `POST /api/v1/auth/register` ve `/login`.
 
 ## Ekranlar
 
@@ -36,29 +36,37 @@ Parola kuralı (kayıtta en az 8 karakter, en çok 72 bayt) sözleşmede yoktur;
 | `src/components/PasswordField.tsx` | Gösterilip gizlenebilen parola alanı |
 | `src/auth/AuthContext.tsx` | Oturum: `login`, `register`, `logout` |
 | `src/auth/service/types.ts` | `AuthService` sözleşmesi |
-| `src/auth/service/staticAuthService.ts` | Statik veri (geçici) |
 | `src/auth/service/apiAuthService.ts` | `/auth/register` ve `/auth/login` çağrıları |
-| `src/auth/service/index.ts` | Hangisinin kullanılacağını seçer |
+| `src/auth/service/index.ts` | Ekranların kullandığı servisi verir |
 
-Ekranlar veri kaynağını bilmez. İki servis de başarısızlıkta aynı `ApiError` sınıfını fırlatır.
+Ekranlar veri kaynağını bilmez; başarısızlıkta `ApiError` fırlatılır.
 
-## Statik veriyle deneme
+## Yerelde çalıştırma
 
-| Senaryo | Nasıl |
-| --- | --- |
-| Başarılı giriş | `user@egebilet.test` veya `organizator@egebilet.test`, parola `mock-parola` |
-| `401` | Yanlış parola yazın |
-| `409` | `user@egebilet.test` ile kayıt olmayı deneyin |
+Depo kökünde, üç ayrı terminalde:
 
-Yeni kayıtlar `sessionStorage` içinde tutulur ve sekme kapanınca silinir. Üretilen token imzasızdır; gerçek gateway bunu kabul etmez.
+```bash
+docker compose up -d postgres
+cd identity-service && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+```
 
-## Backend hazır olunca: statik veriden API'ye geçiş
+```bash
+cd api-gateway && ./mvnw spring-boot:run
+```
 
-Identity uçları (IDN-02, token için IDN-03) tamamlanınca ekranlar statik veriden dinamik yapıya dönüştürülmeli ve API ile haberleşmelidir.
+```bash
+cd web-portal && npm run dev
+```
 
-- [ ] `web-portal/.env.development` içindeki `NEXT_PUBLIC_AUTH_SOURCE=static` satırını `api` yapın (ayar hiç yoksa da `api` kullanılır).
-- [ ] Gerçek gateway için [web-portal-02.md](web-portal-02.md#gerçek-gateway-ile-çalıştırma) adımlarını uygulayın.
-- [ ] Gerçek yanıtlarla deneyin: kayıt `201`, giriş `200`, hatalı parola `401`, kayıtlı e-posta `409`, geçersiz alan `400`.
-- [ ] Token'da `sub`, `email`, `role`, `exp` alanlarının geldiğini doğrulayın.
-- [ ] Parola kuralını Identity servisindekiyle eşitleyin (`src/auth/validation.ts`).
-- [ ] `staticAuthService.ts` dosyasını, testlerini ve `NEXT_PUBLIC_AUTH_SOURCE` ayarını silin; `service/index.ts` doğrudan `apiAuthService` versin.
+`local` profili `user@egebilet.test` ve `organizator@egebilet.test` hesaplarını açar (parola `mock-parola`).
+
+## Kaynak seçimi
+
+`NEXT_PUBLIC_AUTH_SOURCE` yalnızca mock açıkken (`NEXT_PUBLIC_USE_MOCKS=true`) etkilidir.
+
+| Değer | Kayıt ve giriş | Diğer uçlar |
+| --- | --- | --- |
+| `api` (varsayılan) | Gerçek gateway | Mock |
+| `mock` | Mock (MSW) | Mock |
+
+Mock açılan token imzasızdır; gerçek gateway bunu kabul etmez. Mock kapalıyken her istek gateway'e gider.
