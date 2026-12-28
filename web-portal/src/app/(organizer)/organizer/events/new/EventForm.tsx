@@ -9,7 +9,7 @@ import { Card } from '../../../../../components/Card';
 import { ErrorAlert } from '../../../../../components/ErrorAlert';
 import { Field } from '../../../../../components/Field';
 import { TextAreaField } from '../../../../../components/TextAreaField';
-import { istanbulToUtc } from '../../../../../format';
+import { parseIstanbul } from '../../../../../format';
 import { validateEvent, type EventFormErrors } from './validation';
 
 // event-service daha uzununu kabul etmez.
@@ -39,7 +39,7 @@ export function EventForm() {
 
     setBusy(true);
     try {
-      await api.createEvent({ ...values, startsAt: istanbulToUtc(values.startsAt) });
+      await api.createEvent({ ...values, startsAt: parseIstanbul(values.startsAt).toISOString() });
       setCreatedTitle(values.title);
     } catch (error) {
       setSubmitError(error);
@@ -72,7 +72,7 @@ export function EventForm() {
       <form className="form" onSubmit={handleSubmit} onChange={clearError} noValidate>
         <Field label="Etkinlik adı" name="title" placeholder="Kordon Caz Gecesi" maxLength={MAX_LENGTH} required error={errors.title} />
         <div className="form__row">
-          <Field label="Tarih ve saat" name="startsAt" type="datetime-local" required error={errors.startsAt} />
+          <Field label="Tarih ve saat" name="startsAt" type="datetime-local" max="9999-12-31T23:59" required error={errors.startsAt} />
           <Field label="Mekân" name="venue" placeholder="Kordon Sahnesi, İzmir" maxLength={MAX_LENGTH} required error={errors.venue} />
         </div>
         <TextAreaField label="Açıklama" name="description" placeholder="Açık hava caz konseri" rows={4} required error={errors.description} />

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { EventForm } from '../app/(organizer)/organizer/events/new/EventForm';
 import { validateEvent } from '../app/(organizer)/organizer/events/new/validation';
-import { istanbulToUtc } from '../format';
+import { parseIstanbul } from '../format';
 
 const createEvent = vi.hoisted(() => vi.fn());
 vi.mock('../api/endpoints', () => ({ api: { createEvent } }));
@@ -56,10 +56,11 @@ describe('etkinlik ekleme formu', () => {
     expect((screen.getByRole('button', { name: 'Etkinliği oluştur' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('geçmiş tarihi kabul etmez', () => {
+  it('geçmiş veya okunamayan tarihi kabul etmez', () => {
     const event = { title: 'a', startsAt: '2027-01-15T20:00', venue: 'b', description: 'c' };
-    const start = Date.parse(istanbulToUtc(event.startsAt));
+    const start = parseIstanbul(event.startsAt).getTime();
     expect(validateEvent(event, start - 1)).toEqual({});
     expect(validateEvent(event, start)).toHaveProperty('startsAt');
+    expect(validateEvent({ ...event, startsAt: '12027-01-15T20:00' })).toEqual({ startsAt: 'Geçerli bir tarih seç.' });
   });
 });
