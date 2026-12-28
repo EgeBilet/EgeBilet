@@ -61,7 +61,7 @@ Herkes soldan sağa ilerler. Projects panosunda `Sıra` adlı sayı alanı bu s�
 
 ## Ortak kurallar (her issue için geçerli)
 
-- **Teknoloji:** Java 21, Spring Boot (tek sürüm, INF-01'de sabitlenir), servis başına ayrı PostgreSQL veritabanı, React + TypeScript.
+- **Teknoloji:** Java 21, Spring Boot (tek sürüm, INF-01'de sabitlenir), servis başına ayrı PostgreSQL veritabanı, Next.js (React) + TypeScript.
 - **Akış:** her issue ayrı branch ve PR; `main`'e en az bir onayla birleşir.
 - **Bitti sayılması için:** kabul kriterleri sağlanır, birim testleri geçer, uçlar OpenAPI'de görünür, servis Compose ile ayağa kalkar.
 - **Sözleşme değişikliği:** mesaj veya uç değişecekse önce `mimari-akis.md` güncellenir ve etkilenenlere haber verilir.

@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "nextjs", "jsx-a11y"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "ignoreRestSiblings": true }],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/react-in-jsx-scope": "off",
+    "jsx-a11y/aria-role": ["error", { "ignoreNonDOM": true }],
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "nextjs/no-img-element": "off"
+  },
+  "ignorePatterns": ["public/mockServiceWorker.js", "next-env.d.ts"]
+}

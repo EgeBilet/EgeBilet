@@ -1,0 +1,52 @@
+server:
+  port: 8080
+
+# Web portalın adresi (CORS).
+gateway:
+  allowed-origin: ${WEB_PORTAL_URL:http://localhost:3000}
+
+spring:
+  application:
+    name: api-gateway
+  http:
+    clients:
+      connect-timeout: 2s
+      # Web portal 10 saniyede vazgeçer; gateway ondan önce 503 dönmeli.
+      read-timeout: 5s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Token imzasını doğrulayan açık anahtar.
+          jwk-set-uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}/.well-known/jwks.json
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # Yukarıdan aşağıya ilk eşleşen kural kazanır. Yol değiştirilmeden iletilir.
+          routes:
+            - id: identity
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**
+            # /api/v1/events/** kuralından önce gelmeli.
+            - id: ticket-types
+              uri: ${TICKET_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/events/*/ticket-types
+            - id: event
+              uri: ${EVENT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/events/**
+            - id: ticket
+              uri: ${TICKET_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/tickets/**
+            - id: order
+              uri: ${ORDER_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/orders/**
+            - id: payment
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/payments/**

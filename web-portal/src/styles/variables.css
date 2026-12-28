@@ -1,0 +1,42 @@
+/* "Gece ve limon" paleti. Kaynak: docs/figma-plugin/code.js (WEB-01).
+   Limon yalnızca dolgu olarak ya da lacivert üstünde kullanılır. */
+:root {
+  --color-navy: #14213d;
+  --color-lime: #c6f135;
+  --color-on-lime: #14161a;
+  --color-bg: #f5f6f2;
+  --color-card: #ffffff;
+  --color-text: #14213d;
+  --color-muted: #5b6478;
+  --color-border: #dde0d8;
+  --color-error: #c0362c;
+  --color-error-bg: #fbeae8;
+  --color-info-bg: #e9ecf4;
+  --color-disabled: #e3e5df;
+
+  --font-family: 'Inter', system-ui, sans-serif;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-title: 1.625rem;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  --control-height: 48px;
+  --page-padding: 16px;
+  --page-gap: 16px;
+  --card-padding: 20px;
+  --header-height: 60px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --font-size-title: 2rem;
+    --page-padding: 80px;
+    --page-gap: 24px;
+    --card-padding: 28px;
+    --header-height: 72px;
+  }
+}
