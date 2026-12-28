@@ -28,7 +28,7 @@ Mikroservis mimarisiyle geliştirilen bir etkinlik bilet satış uygulaması. He
 
 ## Teknoloji
 
-Java 21, Spring Boot, PostgreSQL (servis başına ayrı veritabanı), Kafka, React + TypeScript, Docker Compose.
+Java 21, Spring Boot, PostgreSQL (servis başına ayrı veritabanı), Kafka, Next.js (React) + TypeScript, Docker Compose.
 
 Her servis kendi verisinin sahibidir. Servisler Kafka mesajlarıyla haberleşir; satın alma akışını Order servisi yönetir.
 
