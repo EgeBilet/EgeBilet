@@ -34,6 +34,9 @@ public class Payment {
 	/** Sağlayıcıdaki oturumun kimliği; oturum açılana kadar boştur. */
 	private String providerReference;
 
+	/** Sağlayıcıdaki ödemenin kimliği; ödeme alınınca yazılır. */
+	private String providerPaymentId;
+
 	/** Kullanıcının ödeme yapacağı sayfa; oturum açılana kadar boştur. */
 	private String paymentUrl;
 
@@ -79,6 +82,10 @@ public class Payment {
 
 	public String getProviderReference() {
 		return providerReference;
+	}
+
+	public String getProviderPaymentId() {
+		return providerPaymentId;
 	}
 
 	public String getPaymentUrl() {

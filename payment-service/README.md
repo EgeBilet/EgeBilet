@@ -17,7 +17,7 @@ cd payment-service
 
 http://localhost:8085/fake-provider adresinde deneme ödemesi aç, **Ödeme başarılı** veya **Ödeme başarısız** düğmesine bas. Sonuçlanan ödeme bir daha değişmez.
 
-Sonucun `PaymentSucceeded` / `PaymentFailed` olarak Kafka'ya yazılması PAY-04'te eklenir.
+Sonuç `payment.events` topic'ine `PaymentSucceeded` veya `PaymentFailed` olarak yazılır.
 
 ## iyzico (sandbox)
 
@@ -36,5 +36,31 @@ iyzico alıcının ad, kimlik no ve adresini ister; sandbox'a sabit test bilgisi
 
 - `payment.commands` topic'inden `CreatePayment` ve `CancelPayment` okunur.
 - `GET /api/v1/payments/{orderId}/session` ödeme adresini yalnızca sipariş sahibine verir. Oturum hazır değilse, kapatıldıysa veya süresi dolduysa `404` döner.
-- iyzico'da açık formu kapatan bir işlem bulunamadı; iptalde adres artık verilmez. Geç gelen ödeme PAY-04 ve PAY-05'te iade edilir.
+- iyzico'da açık formu kapatan bir işlem bulunamadı; iptalde adres artık verilmez. Geç gelen ödeme de `PaymentSucceeded` olarak bildirilir; Order iadeyi başlatır (PAY-05).
 - İşlenemeyen mesaj 1, 2, 4 saniye arayla yeniden denenir, sonra `payment.commands.dlt` topic'ine yazılır.
+
+## Ödeme sonucu ve webhook
+
+iyzico, ödeme sonucunu `POST /api/v1/payments/webhook` ucuna bildirir:
+
+1. `X-IYZ-SIGNATURE-V3` imzası doğrulanır; yanlış veya eksikse `400`.
+2. Sonuç bildirimden okunmaz, iyzico'ya sorulur.
+3. Durum ve `PaymentSucceeded` mesajı aynı veritabanı işleminde yazılır, sonra `200` dönülür. Hata olursa iyzico bildirimi yeniden gönderir.
+4. `OutboxPublisher` mesajı saniyede bir Kafka'ya gönderir; Kafka kapalıysa mesaj bekler.
+
+Reddedilen tek kart denemesi `PaymentFailed` üretmez, kullanıcı aynı sayfada yeniden deneyebilir. Süre dolarsa siparişi Order kapatır.
+
+### Yerelde webhook alma
+
+iyzico `localhost` adresine ulaşamaz; geçici bir tünel gerekir.
+
+```bash
+brew install cloudflared
+cloudflared tunnel --url http://localhost:8085
+```
+
+1. Komutun verdiği `https://....trycloudflare.com` adresinin sonuna `/api/v1/payments/webhook` ekle.
+2. Sandbox panelinde üye işyeri ayarlarındaki bildirim adresi alanına yaz.
+3. İmza özelliğini iyzico istek üzerine açar. Açılana kadar `.env` içine `IYZICO_SIGNATURE_REQUIRED=false` yazılabilir; yanlış imza yine reddedilir, sonuç yine iyzico'ya sorulur.
+
+Tünel açıkken servis internetten erişilebilir; işin bitince `Ctrl + C` ile kapat.

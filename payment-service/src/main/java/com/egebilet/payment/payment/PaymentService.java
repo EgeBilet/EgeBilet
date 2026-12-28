@@ -1,9 +1,11 @@
 package com.egebilet.payment.payment;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.egebilet.payment.messaging.Outbox;
 import com.egebilet.payment.provider.PaymentProvider;
 import com.egebilet.payment.provider.ProviderSession;
 import org.slf4j.Logger;
@@ -23,13 +25,16 @@ public class PaymentService {
 
 	private final PaymentProvider provider;
 
+	private final Outbox outbox;
+
 	private final TransactionTemplate transaction;
 
 	PaymentService(PaymentRepository payments, ProcessedMessages processedMessages, PaymentProvider provider,
-			TransactionTemplate transaction) {
+			Outbox outbox, TransactionTemplate transaction) {
 		this.payments = payments;
 		this.processedMessages = processedMessages;
 		this.provider = provider;
+		this.outbox = outbox;
 		this.transaction = transaction;
 	}
 
@@ -69,9 +74,30 @@ public class PaymentService {
 		});
 	}
 
-	/** Yalnızca bekleyen ödemeyi sonuçlandırır. Ödeme daha önce sonuçlandıysa false döner. */
-	public boolean complete(String providerReference, PaymentStatus result) {
-		return payments.completePending(providerReference, result) == 1;
+	/** Ödeme alındı. Bildirim tekrar gelirse ikinci PaymentSucceeded yazılmaz. */
+	public void succeed(String providerReference, String providerPaymentId) {
+		Payment payment = require(providerReference);
+		transaction.executeWithoutResult(status -> {
+			if (payments.markSucceeded(payment.getId(), providerPaymentId) == 1) {
+				outbox.add("PaymentSucceeded", payment.getOrderId(),
+						Map.of("orderId", payment.getOrderId(), "paymentId", payment.getId()));
+			}
+		});
+	}
+
+	/** Oturum kesin olarak başarısız oldu; reddedilen tek kart denemesi için çağrılmaz. */
+	public void fail(String providerReference) {
+		Payment payment = require(providerReference);
+		transaction.executeWithoutResult(status -> {
+			if (payments.markFailed(payment.getId()) == 1) {
+				outbox.add("PaymentFailed", payment.getOrderId(),
+						Map.of("orderId", payment.getOrderId(), "reason", "PAYMENT_FAILED"));
+			}
+		});
+	}
+
+	private Payment require(String providerReference) {
+		return payments.findByProviderReference(providerReference).orElseThrow();
 	}
 
 	public Optional<Payment> findByOrderId(UUID orderId) {

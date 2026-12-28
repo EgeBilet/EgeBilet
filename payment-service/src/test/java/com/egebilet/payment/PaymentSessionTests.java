@@ -67,7 +67,9 @@ class PaymentSessionTests {
 
 	@Test
 	void odemeYoksa404Doner() throws Exception {
-		session(userId).andExpect(status().isNotFound()).andExpect(jsonPath("$.correlationId").exists());
+		session(userId).andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"))
+			.andExpect(jsonPath("$.correlationId").exists());
 	}
 
 	@Test
@@ -78,14 +80,14 @@ class PaymentSessionTests {
 			.filter(payment -> payment.getStatus() == PaymentStatus.CANCELLED)
 			.isPresent());
 
-		session(userId).andExpect(status().isNotFound());
+		session(userId).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
 	}
 
 	@Test
 	void alinmisOdemeIptalEdilmez() {
 		createPayment(Instant.now().plusSeconds(600));
 		waitUntil(this::sessionReady);
-		payments.completePending(payment().getProviderReference(), PaymentStatus.SUCCEEDED);
+		payments.markSucceeded(payment().getId(), "p-1");
 
 		send("CancelPayment", "{\"orderId\":\"%s\"}".formatted(orderId));
 		waitForEarlierMessages();

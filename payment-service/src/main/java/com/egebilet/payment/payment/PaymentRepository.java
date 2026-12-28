@@ -28,11 +28,19 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 			where p.orderId = :orderId and p.status = PaymentStatus.PENDING""")
 	int cancelPending(UUID orderId);
 
+	// İptal edilmiş ödeme de kabul edilir: para alınmıştır, Order bu olayla iadeyi başlatır.
 	@Transactional
 	@Modifying(clearAutomatically = true)
 	@Query("""
-			update Payment p set p.status = :result
-			where p.providerReference = :providerReference and p.status = PaymentStatus.PENDING""")
-	int completePending(String providerReference, PaymentStatus result);
+			update Payment p set p.status = PaymentStatus.SUCCEEDED, p.providerPaymentId = :providerPaymentId
+			where p.id = :id and p.status in (PaymentStatus.PENDING, PaymentStatus.CANCELLED)""")
+	int markSucceeded(UUID id, String providerPaymentId);
+
+	@Transactional
+	@Modifying(clearAutomatically = true)
+	@Query("""
+			update Payment p set p.status = PaymentStatus.FAILED
+			where p.id = :id and p.status = PaymentStatus.PENDING""")
+	int markFailed(UUID id);
 
 }

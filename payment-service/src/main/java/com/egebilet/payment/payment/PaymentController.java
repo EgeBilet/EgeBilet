@@ -2,6 +2,8 @@ package com.egebilet.payment.payment;
 
 import java.util.UUID;
 
+import com.egebilet.payment.error.SessionNotFoundException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,12 +25,12 @@ class PaymentController {
 	@GetMapping("/api/v1/payments/{orderId}/session")
 	SessionResponse session(@AuthenticationPrincipal Jwt user, @PathVariable UUID orderId) {
 		Payment payment = payments.findByOrderId(orderId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			.orElseThrow(SessionNotFoundException::new);
 		if (!payment.getUserId().toString().equals(user.getSubject())) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 		}
 		if (!payment.isPayable()) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+			throw new SessionNotFoundException();
 		}
 		return new SessionResponse(payment.getPaymentUrl());
 	}

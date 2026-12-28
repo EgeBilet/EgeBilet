@@ -26,13 +26,19 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return error;
 	}
 
+	@ExceptionHandler(SessionNotFoundException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	ApiError sessionNotFound() {
+		return ApiError.of("SESSION_NOT_FOUND", "Ödeme oturumu hazır değil veya kapatıldı.");
+	}
+
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
 			HttpStatusCode status, WebRequest request) {
 		ApiError error = switch (status.value()) {
 			case 400 -> ApiError.of("VALIDATION", "İstek geçersiz.");
 			case 403 -> ApiError.of("FORBIDDEN", "Bu işlem için yetkiniz yok.");
-			case 404 -> ApiError.of("HTTP_404", "Kayıt bulunamadı.");
+			case 404 -> ApiError.of("NOT_FOUND", "Kayıt bulunamadı.");
 			default -> ApiError.of("HTTP_" + status.value(), "İstek işlenemedi.");
 		};
 		return new ResponseEntity<>(error, headers, status);

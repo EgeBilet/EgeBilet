@@ -106,7 +106,7 @@ class IyzicoPaymentProviderTests {
 
 	private IyzicoPaymentProvider provider() {
 		return new IyzicoPaymentProvider("http://localhost:" + server.getAddress().getPort(), "api", "gizli",
-				"http://web/orders/");
+				"http://web/orders/", true);
 	}
 
 }

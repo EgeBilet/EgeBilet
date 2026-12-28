@@ -68,17 +68,15 @@ class FakeProviderController {
 
 	@PostMapping("/{reference}/success")
 	ResponseEntity<Void> succeed(@PathVariable String reference) {
-		return complete(reference, PaymentStatus.SUCCEEDED);
+		find(reference);
+		payments.succeed(reference, reference);
+		return redirect("/fake-provider/" + reference);
 	}
 
 	@PostMapping("/{reference}/failure")
 	ResponseEntity<Void> fail(@PathVariable String reference) {
-		return complete(reference, PaymentStatus.FAILED);
-	}
-
-	private ResponseEntity<Void> complete(String reference, PaymentStatus result) {
 		find(reference);
-		payments.complete(reference, result);
+		payments.fail(reference);
 		return redirect("/fake-provider/" + reference);
 	}
 
