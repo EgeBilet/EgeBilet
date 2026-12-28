@@ -1,0 +1,105 @@
+'use client';
+
+import { useState } from 'react';
+import { api } from '../../../api/endpoints';
+import { usePolling } from '../../../api/usePolling';
+import type { TicketType } from '../../../api/types';
+import { Alert } from '../../../components/Alert';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Field } from '../../../components/Field';
+import { formatPrice } from '../../../format';
+
+const RETRY_MS = 3000;
+const MAX_QUANTITY = 10;
+
+export function TicketPanel({ eventId }: { eventId: string }) {
+  // 404: etkinlik Ticket'a henüz ulaşmadı; 0 ve 5xx: servis kapalı. İkisinde de yanıt gelene kadar denenir.
+  const { data, error, loading } = usePolling(`ticket-types:${eventId}`, (signal) => api.listTicketTypes(eventId, signal), {
+    interval: () => null,
+    retryOnError: (e) => e.status === 404 || e.status === 0 || e.status >= 500,
+    errorIntervalMs: RETRY_MS,
+  });
+
+  return (
+    <Card className="detail__tickets">
+      <h2>Bilet seç</h2>
+      {error?.status === 404 && <Alert>Biletler hazırlanıyor. Birkaç saniye içinde yeniden denenecek.</Alert>}
+      {error && error.status !== 404 && (
+        <>
+          <ErrorAlert error={error} />
+          <p className="muted">Bilet bilgisi şu anda alınamıyor.</p>
+        </>
+      )}
+      {loading && <output className="visually-hidden">Biletler yükleniyor…</output>}
+      {(loading || error?.status === 404) && (
+        <>
+          <div className="skeleton skeleton--ticket" aria-hidden="true" />
+          <div className="skeleton skeleton--ticket" aria-hidden="true" />
+        </>
+      )}
+      {data?.length === 0 && <p className="muted">Bu etkinlik için henüz bilet satışı açılmadı.</p>}
+      {!!data?.length && <TicketSelection types={data} />}
+    </Card>
+  );
+}
+
+function TicketSelection({ types }: { types: TicketType[] }) {
+  const inStock = types.filter((type) => type.available > 0);
+  const [selectedId, setSelectedId] = useState(inStock[0]?.id);
+  const [quantity, setQuantity] = useState('1');
+  const selected = inStock.find((type) => type.id === selectedId);
+  const soldOut = inStock.length === 0;
+
+  const max = Math.min(MAX_QUANTITY, selected?.available ?? MAX_QUANTITY);
+  const count = Number(quantity);
+  const valid = Number.isInteger(count) && count >= 1 && count <= max;
+
+  return (
+    <>
+      {soldOut && <Alert tone="error">Biletler tükendi</Alert>}
+      <fieldset className="ticket-types">
+        <legend className="visually-hidden">Bilet türü</legend>
+        {types.map((type) => (
+          <label key={type.id} className="ticket-type">
+            <input
+              type="radio"
+              name="ticketType"
+              value={type.id}
+              checked={type.id === selectedId}
+              disabled={type.available === 0}
+              onChange={() => setSelectedId(type.id)}
+            />
+            <span className="ticket-type__name">
+              <strong>{type.name}</strong>
+              <span className="muted">{type.available === 0 ? 'Tükendi' : `${type.available} bilet kaldı`}</span>
+            </span>
+            <strong>{formatPrice(type.price, type.currency)}</strong>
+          </label>
+        ))}
+      </fieldset>
+      {selected && (
+        <>
+          <Field
+            label={`Adet (1–${max})`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={max}
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+            error={valid ? undefined : `1 ile ${max} arasında bir sayı yaz.`}
+          />
+          <p className="ticket-total">
+            <span className="muted">Toplam</span>
+            <strong>{valid ? formatPrice(selected.price * count, selected.currency) : '-'}</strong>
+          </p>
+        </>
+      )}
+      {/* Sipariş oluşturma WEB-05'te bağlanacak. */}
+      <Button block disabled>{soldOut ? 'Tükendi' : 'Satın al'}</Button>
+      {!soldOut && <p className="muted ticket-note">Satın alma yakında açılacak.</p>}
+    </>
+  );
+}

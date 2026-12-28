@@ -138,3 +138,63 @@ textarea.field__input { padding: 12px 14px; resize: vertical; }
   .form__actions { flex-direction: row; }
   .form__actions .button { min-width: 260px; }
 }
+
+/* Etkinlik listesi ve detayı (WEB-04) */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.self-start { align-self: flex-start; }
+.poster { display: block; width: 100%; }
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 190px; padding: 20px;
+  border-radius: var(--radius-card); background: var(--color-navy); color: #fff;
+}
+.hero__art { position: absolute; inset: 0; height: 100%; z-index: -1; }
+.hero h1 { max-width: 640px; }
+
+.event-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--page-gap);
+  margin: 0; padding: 0; list-style: none;
+}
+.event-grid li { display: flex; }
+.event-card { width: 100%; gap: 0; padding: 0; }
+.event-card__art { height: 160px; }
+.event-card__body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; overflow-wrap: anywhere; }
+.event-card__link { align-self: flex-end; margin-top: auto; }
+.empty { align-items: center; text-align: center; }
+
+.skeleton { background: var(--color-disabled); border-radius: 4px; }
+.skeleton--line { height: 16px; width: 70%; }
+.skeleton--short { width: 45%; }
+.skeleton--ticket { height: 68px; border-radius: var(--radius-control); }
+.event-card .skeleton.event-card__art { border-radius: 0; }
+
+.detail__art { height: 180px; flex-shrink: 0; border-radius: var(--radius-card); }
+.detail { display: grid; gap: var(--page-gap); align-items: start; }
+.detail__info { display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow-wrap: anywhere; }
+.detail__description { white-space: pre-line; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chips li {
+  padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-card); font-size: var(--font-size-sm); font-weight: 500;
+}
+.ticket-types { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ticket-type {
+  display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer;
+  border: 1px solid var(--color-border); border-radius: var(--radius-control);
+}
+.ticket-type:has(input:checked) { border-color: var(--color-navy); background: var(--color-bg); }
+.ticket-type:has(input:disabled) { color: var(--color-muted); cursor: not-allowed; }
+.ticket-type input { margin: 0; accent-color: var(--color-navy); }
+.ticket-type__name { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ticket-total { display: flex; justify-content: space-between; align-items: center; }
+.ticket-total strong { font-size: 1.5rem; }
+.ticket-note { text-align: center; font-size: var(--font-size-sm); }
+
+@media (min-width: 768px) {
+  .hero { min-height: 240px; padding: 40px; }
+  .detail__art { height: 300px; }
+}
+@media (min-width: 1024px) {
+  .detail { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+}
