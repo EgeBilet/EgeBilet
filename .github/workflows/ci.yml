@@ -1,0 +1,111 @@
+# Her PR'da yalnızca değişen servisler derlenir ve test edilir (CI-01).
+# Kökünde pom.xml olan her klasör Java servisi sayılır; yeni servis için ayar gerekmez.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Aynı PR'a yeni commit gelince eski çalışma durur.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  degisenler:
+    name: Değişen servisler
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      java: ${{ steps.bul.outputs.java }}
+      web: ${{ steps.bul.outputs.web }}
+    steps:
+      # PR'ın hedefle birleşmiş hali gelir; ilk ebeveyni (HEAD^1) hedef branch'tir.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: bul
+        name: Değişen klasörleri bul
+        shell: bash
+        run: |
+          klasorler=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD | grep / | cut -d/ -f1 | sort -u || true)
+          # Bu dosya değişirse hepsi denenir.
+          if ! git diff --quiet HEAD^1 HEAD -- .github/workflows/ci.yml; then
+            klasorler=$(ls -d */ | tr -d /)
+          fi
+          java=()
+          web=false
+          for klasor in $klasorler; do
+            if [ -f "$klasor/pom.xml" ]; then java+=("$klasor"); fi
+            if [ "$klasor" = web-portal ] && [ -f web-portal/package.json ]; then web=true; fi
+          done
+          liste=$(printf '%s\n' "${java[@]}" | jq -Rnc '[inputs | select(. != "")]')
+          echo "java=$liste" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "Java: $liste, web-portal: $web" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  java:
+    name: ${{ matrix.servis }}
+    needs: degisenler
+    if: needs.degisenler.outputs.java != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        servis: ${{ fromJSON(needs.degisenler.outputs.java) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.servis }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ${{ matrix.servis }}/pom.xml
+      # "sh" ile çağrılır; Windows'tan eklenen mvnw dosyasında çalıştırma izni olmayabilir.
+      # Testcontainers, GitHub makinesindeki Docker'ı kullanır.
+      - name: Derle ve test et
+        run: sh mvnw -B -ntp verify
+
+  web:
+    name: web-portal
+    needs: degisenler
+    if: needs.degisenler.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web-portal
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-portal/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  # Branch kuralında zorunlu tutulabilecek tek kontrol; atlanan işler başarısız sayılmaz.
+  sonuc:
+    name: CI sonucu
+    needs: [degisenler, java, web]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sonuçları kontrol et
+        env:
+          BASARISIZ: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$BASARISIZ" = false
