@@ -8,7 +8,7 @@ Sözleşmeler: [mimari-akis.md](mimari-akis.md). Çalıştırma ve klasör yapı
 
 | Adres | Alanlar | Başarılı olunca |
 | --- | --- | --- |
-| `/register` | e-posta, parola, hesap türü (`USER` / `ORGANIZER`) | `/login` adresine gider, "Hesabın oluşturuldu" mesajı çıkar |
+| `/register` | e-posta, parola, parola tekrarı, hesap türü (`USER` / `ORGANIZER`) | `/login` adresine gider, "Hesabın oluşturuldu" mesajı çıkar |
 | `/login` | e-posta, parola | Gelinen adrese (`from`), yoksa ana sayfaya döner |
 
 ## Haller
@@ -16,6 +16,8 @@ Sözleşmeler: [mimari-akis.md](mimari-akis.md). Çalıştırma ve klasör yapı
 | Hal | Ekranda |
 | --- | --- |
 | Alan doğrulama | Hata ilgili alanın altında, imleç ilk hatalı alanda |
+| Oturum açıkken `/login` veya `/register` | Dönüş adresine, yoksa ana sayfaya gidilir |
+| Kayıt zaman aşımına uğrayıp tekrar denenince `409` | Parola tutuyorsa oturum açılır |
 | Gönderim sürüyor | Buton kapalı, "Giriş yapılıyor…" / "Kaydediliyor…" |
 | Hatalı parola (`401`) | "E-posta veya parola hatalı." |
 | Kayıtlı e-posta (`409`) | E-posta alanının altında "Bu e-posta zaten kayıtlı." |
@@ -30,6 +32,8 @@ Parola kuralı (kayıtta en az 8 karakter, en çok 72 bayt) sözleşmede yoktur;
 | `src/app/login`, `src/app/register` | Yalnızca ekran |
 | `src/auth/useAuthForm.ts` | Ortak form akışı: doğrula, gönder, hatayı göster, çift gönderimi engelle |
 | `src/auth/validation.ts` | Alan doğrulama kuralları |
+| `src/auth/GuestOnly.tsx` | Oturum açıkken giriş ve kayıt sayfalarından yönlendirir |
+| `src/components/PasswordField.tsx` | Gösterilip gizlenebilen parola alanı |
 | `src/auth/AuthContext.tsx` | Oturum: `login`, `register`, `logout` |
 | `src/auth/service/types.ts` | `AuthService` sözleşmesi |
 | `src/auth/service/staticAuthService.ts` | Statik veri (geçici) |

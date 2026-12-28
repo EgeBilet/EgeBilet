@@ -15,10 +15,11 @@ describe('alan doğrulama', () => {
   it('parola uzunluğunu yalnızca kayıtta denetler', () => {
     const short = { email: 'a@b.com', password: '1234567' };
     expect(validateLogin(short)).toEqual({});
-    expect(validateRegister(short)).toHaveProperty('password');
-    expect(validateRegister({ ...short, password: '12345678' })).toEqual({});
+    expect(validateRegister({ ...short, passwordConfirm: short.password })).toHaveProperty('password');
+    expect(validateRegister({ ...short, password: '12345678', passwordConfirm: '12345678' })).toEqual({});
+    expect(validateRegister({ ...short, password: '12345678', passwordConfirm: '12345679' })).toHaveProperty('passwordConfirm');
     // 37 adet "ş" = 74 bayt
-    expect(validateRegister({ ...short, password: 'ş'.repeat(37) })).toHaveProperty('password');
+    expect(validateRegister({ ...short, password: 'ş'.repeat(37), passwordConfirm: 'ş'.repeat(37) })).toHaveProperty('password');
   });
 });
 

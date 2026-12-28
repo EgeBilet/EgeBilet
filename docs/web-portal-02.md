@@ -19,7 +19,8 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 | Komut | İşi |
 | --- | --- |
 | `npm run dev` | Geliştirme sunucusu |
-| `npm test` | Birim testleri (Vitest) |
+| `npm test` | Birim ve bileşen testleri (Vitest, Testing Library) |
+| `npm run lint` | Kod denetimi (oxlint; ayarı `.oxlintrc.json`) |
 | `npm run typecheck` | Tip kontrolü (ilk kez `dev` veya `build` çalıştıktan sonra) |
 | `npm run build` | Üretim derlemesi |
 | `npm start` | Derlenen uygulamayı çalıştırır (mock kapalıdır, gateway gerekir) |
@@ -53,7 +54,7 @@ GATEWAY_URL=http://localhost:8080
 | `src/components` | Buton, form alanı, uyarı, kart, üst menü, alt bilgi, dalga arka planı |
 | `src/styles` | Renk ve yazı tipi değişkenleri |
 | `src/mocks` | MSW mock servisi |
-| `src/test` | Birim testleri |
+| `src/test` | Birim ve bileşen testleri |
 
 `public/mockServiceWorker.js` MSW tarafından üretilir, elle değiştirilmez.
 

@@ -1,6 +1,6 @@
 import type { Credentials } from '../api/types';
 
-export type FieldErrors = Partial<Record<keyof Credentials, string>>;
+export type FieldErrors = Partial<Record<keyof Credentials | 'passwordConfirm', string>>;
 
 // Sözleşmede parola kuralı yok; 72, BCrypt'in kullandığı bayt sınırıdır.
 export const PASSWORD_MIN = 8;
@@ -18,12 +18,15 @@ export function validateLogin({ email, password }: Credentials): FieldErrors {
   return clean({ email: emailError(email), password: password ? undefined : 'Parolanı yaz.' });
 }
 
-export function validateRegister({ email, password }: Credentials): FieldErrors {
+export function validateRegister({ email, password, passwordConfirm }: Credentials & { passwordConfirm: string }): FieldErrors {
   let passwordError: string | undefined;
   if (!password) passwordError = 'Bir parola belirle.';
   else if (password.length < PASSWORD_MIN) passwordError = `Parola en az ${PASSWORD_MIN} karakter olmalı.`;
   else if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) passwordError = 'Parola çok uzun.';
-  return clean({ email: emailError(email), password: passwordError });
+  let confirmError: string | undefined;
+  if (!passwordConfirm) confirmError = 'Parolanı tekrar yaz.';
+  else if (passwordConfirm !== password) confirmError = 'Parolalar aynı değil.';
+  return clean({ email: emailError(email), password: passwordError, passwordConfirm: confirmError });
 }
 
 /** Yalnızca hatalı alanlar kalır; boş nesne "geçerli" demektir. */

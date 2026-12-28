@@ -102,7 +102,7 @@ textarea.field__input { padding: 12px 14px; }
 @media (min-width: 1024px) {
   .auth { grid-template-columns: 1fr 1fr; }
   .auth__hero { min-height: 640px; padding: 56px; }
-  .auth__headline { font-size: 3rem; }
+  .auth__headline { font-size: clamp(2rem, 3.2vw, 3rem); }
   .auth__lead { display: block; font-size: var(--font-size-lg); }
 }
 
@@ -117,3 +117,12 @@ textarea.field__input { padding: 12px 14px; }
 }
 .roles__option input:checked + span { background: var(--color-lime); border-color: var(--color-lime); color: var(--color-on-lime); }
 .roles__option input:focus-visible + span { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+
+/* Girdi içindeki düğme (parolayı göster) */
+.field__control { display: flex; position: relative; }
+.field__control:has(.field__toggle) .field__input { padding-right: 76px; }
+.field__toggle {
+  position: absolute; top: 0; right: 0; height: 100%; min-width: 64px; padding: 0 12px;
+  background: none; border: 0; border-radius: var(--radius-control);
+  color: var(--color-navy); font-size: var(--font-size-sm); font-weight: 500; cursor: pointer;
+}
