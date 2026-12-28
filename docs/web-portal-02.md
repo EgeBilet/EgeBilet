@@ -64,14 +64,27 @@ GATEWAY_URL=http://localhost:8080
 
 | Adres | Yetki | Durum |
 | --- | --- | --- |
-| `/` | açık | Sade etkinlik listesi (tasarım WEB-04) |
-| `/events/{id}` | açık | WEB-04 |
+| `/` | açık | Etkinlik listesi, arama ve tarih filtresi (WEB-04) |
+| `/events/{id}` | açık | Detay ve bilet türleri (WEB-04); [backend bekleyenler](#backend-gelince-güncellenecekler-web-04) |
 | `/login` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/register` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
 | `/tickets` | `USER` | WEB-06 |
 | `/organizer/events/new` | `ORGANIZER` | Hazır |
 | `/organizer/events/{id}/ticket-types` | `ORGANIZER` | ORG-02 |
+
+## Backend gelince güncellenecekler (WEB-04)
+
+Bilet türü uçları (TCK-03) hazır olmadan sözleşmeye göre yazıldı; gerçek ticket-service ile denenmedi.
+
+Bilet isteği `404`, `5xx` veya ağ hatasında 3 saniye arayla en çok 5 kez yeniden denenir. Sonra istek durur ve "Tekrar dene" butonu çıkar (`src/app/events/[eventId]/TicketPanel.tsx`).
+
+TCK-03 birleşince:
+
+- [ ] Bilet türleri, fiyat ve kalan adet gerçek serviste doğrulanır.
+- [ ] Tükendi hali gerçek serviste denenir.
+- [ ] Yeni etkinlikte "hazırlanıyor" halinin süresine bakılır; 15 saniye yetmiyorsa deneme sınırı artırılır.
+- [ ] "Satın al" butonu sipariş ucuna bağlanır (WEB-05, ORD-02 gerekir).
 
 ## Yeni ekran yazarken
 

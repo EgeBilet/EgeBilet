@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../../../api/endpoints';
 import { usePolling } from '../../../api/usePolling';
 import type { TicketType } from '../../../api/types';
@@ -12,28 +12,51 @@ import { Field } from '../../../components/Field';
 import { formatPrice } from '../../../format';
 
 const RETRY_MS = 3000;
+/** İlk istekten sonra en çok bu kadar yeniden denenir. */
+const MAX_RETRIES = 5;
 const MAX_QUANTITY = 10;
 
 export function TicketPanel({ eventId }: { eventId: string }) {
-  // 404: etkinlik Ticket'a henüz ulaşmadı; 0 ve 5xx: servis kapalı. İkisinde de yanıt gelene kadar denenir.
-  const { data, error, loading } = usePolling(`ticket-types:${eventId}`, (signal) => api.listTicketTypes(eventId, signal), {
+  const [attempt, setAttempt] = useState(0);
+  const [gaveUp, setGaveUp] = useState(false);
+  const failures = useRef(0);
+
+  // 404: etkinlik Ticket'a henüz ulaşmadı; 0 ve 5xx: servis kapalı. İkisi de sınırlı sayıda yeniden denenir.
+  const { data, error, loading } = usePolling(`ticket-types:${eventId}:${attempt}`, (signal) => api.listTicketTypes(eventId, signal), {
     interval: () => null,
-    retryOnError: (e) => e.status === 404 || e.status === 0 || e.status >= 500,
+    retryOnError: (e) => {
+      const temporary = e.status === 404 || e.status === 0 || e.status >= 500;
+      if (temporary && failures.current < MAX_RETRIES) {
+        failures.current += 1;
+        return true;
+      }
+      setGaveUp(true);
+      return false;
+    },
     errorIntervalMs: RETRY_MS,
   });
+
+  const retry = () => {
+    failures.current = 0;
+    setGaveUp(false);
+    setAttempt((n) => n + 1);
+  };
+  const preparing = error?.status === 404 && !gaveUp;
 
   return (
     <Card className="detail__tickets">
       <h2>Bilet seç</h2>
-      {error?.status === 404 && <Alert>Biletler hazırlanıyor. Birkaç saniye içinde yeniden denenecek.</Alert>}
+      {preparing && <Alert>Biletler hazırlanıyor. Birkaç saniye içinde yeniden denenecek.</Alert>}
+      {error?.status === 404 && gaveUp && <Alert>Biletler henüz hazır değil.</Alert>}
       {error && error.status !== 404 && (
         <>
           <ErrorAlert error={error} />
           <p className="muted">Bilet bilgisi şu anda alınamıyor.</p>
         </>
       )}
+      {gaveUp && <Button variant="secondary" onClick={retry}>Tekrar dene</Button>}
       {loading && <output className="visually-hidden">Biletler yükleniyor…</output>}
-      {(loading || error?.status === 404) && (
+      {(loading || preparing) && (
         <>
           <div className="skeleton skeleton--ticket" aria-hidden="true" />
           <div className="skeleton skeleton--ticket" aria-hidden="true" />

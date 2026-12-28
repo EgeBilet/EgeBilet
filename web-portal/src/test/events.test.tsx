@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TicketType } from '../api/types';
 import { ApiError } from '../api/errors';
 import { EventDetailView } from '../app/events/[eventId]/EventDetailView';
+import { filterEvents } from '../app/filterEvents';
 import EventListPage from '../app/page';
 
 const api = vi.hoisted(() => ({ listEvents: vi.fn(), getEvent: vi.fn(), listTicketTypes: vi.fn() }));
@@ -39,6 +40,42 @@ describe('etkinlik listesi', () => {
     expect(screen.getByText('Henüz etkinlik yok')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
     await flush();
+    expect(screen.getByText(event.title)).toBeTruthy();
+  });
+});
+
+describe('arama ve tarih filtresi', () => {
+  // 28 Aralık 2026 pazartesi, İstanbul 12:00.
+  const now = Date.parse('2026-12-28T09:00:00Z');
+  const on = (id: string, startsAt: string) => ({ ...event, id, startsAt });
+  const events = [
+    on('gecmis', '2026-12-28T08:00:00Z'),
+    on('hafta', '2026-12-31T17:00:00Z'),
+    on('yilbasi', '2026-12-31T21:30:00Z'), // İstanbul'da 1 Ocak 00:30
+    on('sonraki', '2027-01-15T17:00:00Z'),
+  ];
+  const ids = (...args: Parameters<typeof filterEvents>) => filterEvents(...args).map((e) => e.id);
+
+  it('hafta ve ayı İstanbul saatine göre ayırır', () => {
+    expect(ids(events, '', 'all', now)).toHaveLength(4);
+    expect(ids(events, '', 'week', now)).toEqual(['hafta', 'yilbasi']);
+    expect(ids(events, '', 'month', now)).toEqual(['hafta']);
+  });
+
+  it('ad ve mekânda Türkçe harflere uygun arar', () => {
+    const izmir = [{ ...event, venue: 'İzmir Sahnesi' }];
+    expect(ids(izmir, ' izmir ', 'all')).toEqual(['e-1']);
+    expect(ids(izmir, 'CAZ', 'all')).toEqual(['e-1']);
+    expect(ids(izmir, 'ankara', 'all')).toEqual([]);
+  });
+
+  it('sonuç yoksa bildirir ve filtreleri temizler', async () => {
+    api.listEvents.mockResolvedValue([event]);
+    render(<EventListPage />);
+    await flush();
+    fireEvent.change(screen.getByLabelText('Etkinlik veya mekân ara'), { target: { value: 'yok' } });
+    expect(screen.getByText('Uygun etkinlik bulunamadı')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtreleri temizle' }));
     expect(screen.getByText(event.title)).toBeTruthy();
   });
 });
@@ -88,6 +125,20 @@ describe('etkinlik detayı', () => {
     await flush();
     expect(screen.getByRole('heading', { name: event.title })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Servis kapalı.');
+  });
+
+  it('sınır dolunca istek atmayı bırakır, Tekrar dene yeniden başlatır', async () => {
+    api.listTicketTypes.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE', 'Servis kapalı.'));
+    render(<EventDetailView eventId="e-1" />);
+    await flush();
+    await flush(60_000);
+    expect(api.listTicketTypes).toHaveBeenCalledTimes(6);
+
+    api.listTicketTypes.mockResolvedValue([type('a', 5)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    await flush();
+    expect(screen.getByText('5 bilet kaldı')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Tekrar dene' })).toBeNull();
   });
 
   it('olmayan etkinlikte bilet istemez', async () => {

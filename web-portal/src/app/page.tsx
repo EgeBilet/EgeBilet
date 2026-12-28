@@ -7,20 +7,32 @@ import { usePolling } from '../api/usePolling';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { Field } from '../components/Field';
 import { Poster } from '../components/Poster';
-import { formatDateTime } from '../format';
+import { dateBadge, formatDateTime } from '../format';
+import { filterEvents, PERIODS, type Period } from './filterEvents';
 
 export default function EventListPage() {
   // Anahtar değişince liste yeniden istenir (Yenile / Tekrar dene).
   const [attempt, setAttempt] = useState(0);
   const { data, error, loading } = usePolling(`events:${attempt}`, (signal) => api.listEvents(signal));
   const reload = () => setAttempt((n) => n + 1);
+  const [query, setQuery] = useState('');
+  const [period, setPeriod] = useState<Period>('all');
+  const visible = filterEvents(data ?? [], query, period);
+  const clearFilters = () => {
+    setQuery('');
+    setPeriod('all');
+  };
 
   return (
     <>
       <div className="hero">
         <Poster seed="" className="hero__art" />
         <h1>Ege’deki etkinlikleri keşfet</h1>
+        <div className="hero__search">
+          <Field label="Etkinlik veya mekân ara" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
       </div>
 
       {error && (
@@ -56,11 +68,33 @@ export default function EventListPage() {
       )}
 
       {!!data?.length && (
+        <fieldset className="filters">
+          <legend className="visually-hidden">Tarihe göre filtrele</legend>
+          {PERIODS.map(({ value, label }) => (
+            <button key={value} type="button" className="filter" aria-pressed={period === value} onClick={() => setPeriod(value)}>
+              {label}
+            </button>
+          ))}
+        </fieldset>
+      )}
+
+      {!!data?.length && visible.length === 0 && (
+        <Card className="empty">
+          <h2>Uygun etkinlik bulunamadı</h2>
+          <p className="muted">Aramayı veya tarih filtresini değiştirmeyi dene.</p>
+          <Button variant="secondary" onClick={clearFilters}>Filtreleri temizle</Button>
+        </Card>
+      )}
+
+      {visible.length > 0 && (
         <ul className="event-grid">
-          {data.map((event) => (
+          {visible.map((event) => (
             <li key={event.id}>
               <Card className="event-card">
-                <Poster seed={event.id} className="event-card__art" />
+                <div className="event-card__media">
+                  <Poster seed={event.id} className="event-card__art" />
+                  <DateBadge iso={event.startsAt} />
+                </div>
                 <div className="event-card__body">
                   <h2>{event.title}</h2>
                   <p className="muted">{formatDateTime(event.startsAt)} · {event.venue}</p>
@@ -74,5 +108,17 @@ export default function EventListPage() {
         </ul>
       )}
     </>
+  );
+}
+
+/** Tarih kartta yazıyla da geçtiği için rozet ekran okuyuculardan gizlenir. */
+function DateBadge({ iso }: { iso: string }) {
+  const badge = dateBadge(iso);
+  if (!badge) return null;
+  return (
+    <span className="date-badge" aria-hidden="true">
+      <strong>{badge.day}</strong>
+      {badge.month}
+    </span>
   );
 }
