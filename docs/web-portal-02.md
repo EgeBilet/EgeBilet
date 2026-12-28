@@ -19,7 +19,8 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 | Komut | İşi |
 | --- | --- |
 | `npm run dev` | Geliştirme sunucusu |
-| `npm test` | Birim testleri (Vitest) |
+| `npm test` | Birim ve bileşen testleri (Vitest, Testing Library) |
+| `npm run lint` | Kod denetimi (oxlint; ayarı `.oxlintrc.json`) |
 | `npm run typecheck` | Tip kontrolü (ilk kez `dev` veya `build` çalıştıktan sonra) |
 | `npm run build` | Üretim derlemesi |
 | `npm start` | Derlenen uygulamayı çalıştırır (mock kapalıdır, gateway gerekir) |
@@ -37,6 +38,7 @@ Backend gerekmez; geliştirmede mock servis açıktır.
 
 ```bash
 NEXT_PUBLIC_USE_MOCKS=false
+NEXT_PUBLIC_AUTH_SOURCE=api
 GATEWAY_URL=http://localhost:8080
 ```
 
@@ -52,7 +54,7 @@ GATEWAY_URL=http://localhost:8080
 | `src/components` | Buton, form alanı, uyarı, kart, üst menü, alt bilgi, dalga arka planı |
 | `src/styles` | Renk ve yazı tipi değişkenleri |
 | `src/mocks` | MSW mock servisi |
-| `src/test` | Birim testleri |
+| `src/test` | Birim ve bileşen testleri |
 
 `public/mockServiceWorker.js` MSW tarafından üretilir, elle değiştirilmez.
 
@@ -62,8 +64,8 @@ GATEWAY_URL=http://localhost:8080
 | --- | --- | --- |
 | `/` | açık | Sade etkinlik listesi (tasarım WEB-04) |
 | `/events/{id}` | açık | WEB-04 |
-| `/login` | açık | Sade giriş formu (tasarım WEB-03) |
-| `/register` | açık | WEB-03 |
+| `/login` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
+| `/register` | açık | Hazır, statik veriyle ([web-portal-03.md](web-portal-03.md)) |
 | `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
 | `/tickets` | `USER` | WEB-06 |
 | `/organizer/events/new` | `ORGANIZER` | ORG-01 |
@@ -89,6 +91,8 @@ const { data, error } = usePolling(`order:${id}`, (signal) => api.getOrder(id, s
 
 - Token `sessionStorage` içinde tutulur; ödeme sağlayıcısından dönüşte kaybolmaz.
 - `401` gelince giriş sayfasına gidilir, girişten sonra önceki adrese dönülür.
+- Token süresi dolunca oturum sayfa açıkken de kapanır.
+- Dönüş adresi yalnızca bu sitedeki, giriş/kayıt dışındaki sayfalar olabilir.
 - Rol kontrolü ekranı düzenlemek içindir; asıl yetki kontrolü sunucudadır.
 
 ## Mock senaryoları

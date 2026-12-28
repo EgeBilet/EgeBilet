@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 import type { Credentials, NewEvent, NewTicketType, Role } from '../api/types';
 import { decodeSession } from '../auth/token';
 import { db, save, type MockOrder } from './db';
+import { mockToken } from './token';
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 const url = (path: string) => `${BASE}${path}`;
@@ -9,14 +10,6 @@ const LATENCY = process.env.NODE_ENV === 'test' ? 0 : 300;
 
 const fail = (status: number, code: string, message: string) =>
   HttpResponse.json({ code, message, correlationId: crypto.randomUUID() }, { status });
-
-const encode = (value: object) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-export function mockToken(user: { userId: string; email: string; role: Role }, ttlSeconds = 3600) {
-  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-  return `${encode({ alg: 'none' })}.${encode({ sub: user.userId, email: user.email, role: user.role, exp })}.mock`;
-}
 
 /** Oturumu döner; yoksa veya rol uymuyorsa hata yanıtı. */
 function authorize(request: Request, role?: Role) {

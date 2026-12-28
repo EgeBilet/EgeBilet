@@ -3,7 +3,13 @@ import type { Role } from '../api/types';
 // sessionStorage: ödeme sağlayıcısından dönüşte token kaybolmaz.
 const KEY = 'egebilet.accessToken';
 
-export interface Session { userId: string; email: string; role: Role }
+export interface Session {
+  userId: string;
+  email: string;
+  role: Role;
+  /** Token'ın geçersiz olacağı an (ms). */
+  expiresAt?: number;
+}
 
 /** İmzayı doğrulamaz; doğrulama sunucunun işi. Buradaki bilgi yalnızca ekranı düzenler. */
 export function decodeSession(token: string, now = Date.now()): Session | null {
@@ -13,7 +19,7 @@ export function decodeSession(token: string, now = Date.now()): Session | null {
     const { sub, email, role, exp } = JSON.parse(new TextDecoder().decode(bytes));
     if (!sub || (role !== 'USER' && role !== 'ORGANIZER')) return null;
     if (typeof exp === 'number' && exp * 1000 <= now) return null;
-    return { userId: sub, email, role };
+    return { userId: sub, email, role, expiresAt: typeof exp === 'number' ? exp * 1000 : undefined };
   } catch {
     return null;
   }

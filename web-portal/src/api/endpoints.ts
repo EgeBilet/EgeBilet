@@ -4,8 +4,8 @@ import type {
 } from './types';
 
 export const api = {
-  register: (body: Credentials & { role: Role }) => request<{ userId: string }>('/auth/register', { method: 'POST', body }),
-  login: (body: Credentials) => request<LoginResponse>('/auth/login', { method: 'POST', body, skipAuthRedirect: true }),
+  register: (body: Credentials & { role: Role }) => request<{ userId: string }>('/auth/register', { method: 'POST', body, anonymous: true }),
+  login: (body: Credentials) => request<LoginResponse>('/auth/login', { method: 'POST', body, anonymous: true }),
 
   listEvents: (signal?: AbortSignal) => request<EventSummary[]>('/events', { signal }),
   getEvent: (id: string, signal?: AbortSignal) => request<EventDetail>(`/events/${encodeURIComponent(id)}`, { signal }),

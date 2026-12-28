@@ -82,3 +82,47 @@ textarea.field__input { padding: 12px 14px; }
 }
 .card--narrow { width: 100%; max-width: 480px; margin: 0 auto; }
 .muted { color: var(--color-muted); }
+
+/* Giriş / kayıt */
+.auth { display: grid; gap: var(--page-gap); align-items: stretch; }
+.auth__hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 16px;
+  min-height: 180px; padding: 24px; border-radius: var(--radius-card);
+  background: var(--color-navy); color: #fff;
+}
+.auth__hero svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.auth__headline { max-width: 420px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.auth__lead { display: none; max-width: 400px; }
+.auth__card { width: 100%; max-width: 480px; justify-self: center; align-self: center; }
+.auth__form { display: flex; flex-direction: column; gap: 16px; }
+.auth__switch { text-align: center; font-size: 0.875rem; color: var(--color-muted); }
+.auth__switch a { color: var(--color-navy); font-weight: 500; }
+
+@media (min-width: 1024px) {
+  .auth { grid-template-columns: 1fr 1fr; }
+  .auth__hero { min-height: 640px; padding: 56px; }
+  .auth__headline { font-size: clamp(2rem, 3.2vw, 3rem); }
+  .auth__lead { display: block; font-size: var(--font-size-lg); }
+}
+
+/* Hesap türü: iki buton görünümlü radyo seçeneği */
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; border: 0; }
+.roles legend { padding: 0; margin-bottom: 6px; }
+.roles__option { position: relative; display: flex; }
+.roles__option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.roles__option span {
+  flex: 1; display: flex; align-items: center; justify-content: center; min-height: var(--control-height);
+  border: 1px solid var(--color-navy); border-radius: var(--radius-control); font-weight: 500; pointer-events: none;
+}
+.roles__option input:checked + span { background: var(--color-lime); border-color: var(--color-lime); color: var(--color-on-lime); }
+.roles__option input:focus-visible + span { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+
+/* Girdi içindeki düğme (parolayı göster) */
+.field__control { display: flex; position: relative; }
+.field__control:has(.field__toggle) .field__input { padding-right: 76px; }
+.field__toggle {
+  position: absolute; top: 0; right: 0; height: 100%; min-width: 64px; padding: 0 12px;
+  background: none; border: 0; border-radius: var(--radius-control);
+  color: var(--color-navy); font-size: var(--font-size-sm); font-weight: 500; cursor: pointer;
+}

@@ -1,19 +1,21 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setUnauthorizedHandler } from '../api/client';
-import { api } from '../api/endpoints';
 import type { Credentials } from '../api/types';
 import { loginPath } from './redirect';
+import { authService, type NewAccount } from './service';
 import { decodeSession, tokenStore, type Session } from './token';
 
 interface Auth {
   /** undefined: henüz okunmadı (sunucuda sessionStorage yok). */
   session: Session | null | undefined;
-  /** Oturum 401 ile düştü. */
+  /** Oturum 401 ile veya token süresi dolduğu için düştü. */
   expired: boolean;
   login: (credentials: Credentials) => Promise<void>;
+  /** Yalnızca hesabı açar; oturum için ardından giriş yapılır. */
+  register: (account: NewAccount) => Promise<void>;
   logout: () => void;
 }
 
@@ -31,26 +33,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [expired, setExpired] = useState(false);
   const router = useRouter();
 
+  const expire = useCallback(() => {
+    tokenStore.clear();
+    setSession(null);
+    setExpired(true);
+  }, []);
+
+  // Sayfa açıkken süre dolarsa oturum kapanır; korumalı sayfadaysa RequireAuth girişe götürür.
+  useEffect(() => {
+    const expiresAt = session?.expiresAt;
+    if (!expiresAt) return;
+    const check = () => {
+      if (Date.now() >= expiresAt) expire();
+    };
+    const timer = setTimeout(check, expiresAt - Date.now());
+    // Uyuyan bilgisayarda zamanlayıcı gecikir; sekmeye dönünce tekrar bakılır.
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [session, expire]);
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      tokenStore.clear();
-      setSession(null);
-      setExpired(true);
+      expire();
       const { pathname, search } = window.location;
       if (pathname !== '/login') router.replace(loginPath(pathname + search));
     });
     setSession(readSession());
-  }, [router]);
+  }, [router, expire]);
 
   const actions = useMemo(
     () => ({
       async login(credentials: Credentials) {
-        const { accessToken } = await api.login(credentials);
+        const { accessToken } = await authService.login(credentials);
         const next = decodeSession(accessToken);
         if (!next) throw new Error('Geçersiz token');
         tokenStore.set(accessToken);
         setExpired(false);
         setSession(next);
+      },
+      async register(account: NewAccount) {
+        await authService.register(account);
       },
       logout() {
         tokenStore.clear();

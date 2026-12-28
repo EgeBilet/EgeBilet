@@ -18,7 +18,11 @@ export function Providers({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!USE_MOCKS);
 
   useEffect(() => {
-    if (USE_MOCKS) void startMocks().then(() => setReady(true));
+    if (!USE_MOCKS) return;
+    // Mock açılamazsa (service worker engelli tarayıcı) sayfa boş kalmasın; istekler hata gösterir.
+    void startMocks()
+      .catch((error) => console.error('Mock servis başlatılamadı', error))
+      .finally(() => setReady(true));
   }, []);
 
   // Mock hazır olmadan sayfalar istek atmasın.
