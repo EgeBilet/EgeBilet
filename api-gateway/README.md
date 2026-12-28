@@ -39,6 +39,7 @@ Aşağıdakiler dışındaki her istek geçerli token ister; yoksa, bozuksa veya
 | `/actuator/health` | hepsi |
 
 - Açık anahtar `IDENTITY_SERVICE_URL` altındaki `/.well-known/jwks.json` adresinden alınır.
+- Anahtar alınamazsa (identity-service kapalı) token'lı istek `503` `SERVICE_UNAVAILABLE` alır.
 - Rol ve sahiplik kontrolü gateway'de değil, serviste yapılır; `403` servisten gelir.
 - Token servise olduğu gibi iletilir.
 

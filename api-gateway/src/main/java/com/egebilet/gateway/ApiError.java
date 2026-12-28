@@ -9,4 +9,8 @@ record ApiError(String code, String message, String correlationId) {
 		return new ApiError(code, message, UUID.randomUUID().toString());
 	}
 
+	static ApiError serviceUnavailable() {
+		return of("SERVICE_UNAVAILABLE", "Servis şu anda yanıt vermiyor. Lütfen tekrar deneyin.");
+	}
+
 }

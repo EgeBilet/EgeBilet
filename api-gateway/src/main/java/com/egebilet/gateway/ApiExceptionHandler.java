@@ -19,7 +19,7 @@ class ApiExceptionHandler {
 	@ExceptionHandler(ResourceAccessException.class)
 	@ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
 	ApiError serviceUnavailable(ResourceAccessException ex) {
-		ApiError error = ApiError.of("SERVICE_UNAVAILABLE", "Servis şu anda yanıt vermiyor. Lütfen tekrar deneyin.");
+		ApiError error = ApiError.serviceUnavailable();
 		log.warn("Servise ulaşılamadı, correlationId={}: {}", error.correlationId(), ex.getMessage());
 		return error;
 	}
