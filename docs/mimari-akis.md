@@ -117,7 +117,8 @@ Order servisi yalnızca aşağıdaki geçişleri yapar. Tabloda olmayan her duru
 - **Telafi adımları:** `ReleaseTicket` ve `RefundPayment`. İkisi de tekrar çağrılınca ek etki yaratmaz.
 - **İade başarısız olursa:** Payment tekrar dener, sipariş `REFUND_PENDING` kalır.
 - **Bilet durumu:** `AVAILABLE → RESERVED → SOLD`; bırakma veya süre dolmasıyla tekrar `AVAILABLE`.
-- **Ödeme oturumunu kapatma:** `CancelPayment` gelince Payment sağlayıcıdaki oturumu kapatır ve session ucu `404` döner. Ödeme zaten alınmışsa bir şey yapmaz; `PaymentSucceeded` iade yolunu başlatır. `expiresAt` geçmiş bir `CreatePayment` için oturum açılmaz.
+- **Ödeme oturumunu kapatma:** `CancelPayment` gelince oturum Payment tarafında kapatılır ve session ucu `404` döner. Ödeme zaten alınmışsa bir şey yapmaz; `PaymentSucceeded` iade yolunu başlatır. `expiresAt` geçmiş bir `CreatePayment` için oturum açılmaz.
+- **Ücretsiz bilet:** `CreatePayment.amount` 0 ise ödeme sayfası açılmaz; Payment hemen `PaymentSucceeded` gönderir.
 
 ### Takılan siparişler
 
@@ -314,7 +315,7 @@ Tüketici tarafında `messageId` kaydı, durum değişikliği ve yeni `outbox` s
 - Token alanları: `sub` (userId), `email`, `role` (`USER` veya `ORGANIZER`).
 - Rol kayıt sırasında seçilir.
 - Gateway ve her servis token'ı JWKS ile doğrular; sahiplik kontrolünü servis yapar.
-- Webhook JWT yerine sağlayıcı imzasıyla doğrulanır. Sağlayıcı `localhost` adresine istek atamaz; yerelde Stripe CLI (`stripe listen`) veya bir tünel kullanılır.
+- Webhook JWT yerine sağlayıcı imzasıyla doğrulanır. Sağlayıcı `localhost` adresine istek atamaz; yerelde bir tünel kullanılır.
 - Kart bilgisi yalnızca sağlayıcının sayfasında girilir. Anahtarlar repoya yazılmaz.
 
 ## Hata senaryoları ve dayanıklılık
@@ -349,7 +350,10 @@ Tüketici tarafında `messageId` kaydı, durum değişikliği ve yeni `outbox` s
 
 - Rezervasyon süresi 10 dakikadır.
 - Bir siparişte tek bilet türü vardır.
-- Ödeme sağlayıcısını (Stripe test modu veya iyzico sandbox) Payment sorumlusu seçer (Kağan).
+- Ödeme sağlayıcısı iyzico'dur (sandbox, ödeme formu). Geliştirme ve demoda `fake` profiliyle sahte sağlayıcı kullanılır.
+  - **Gerekçe:** Türkiye'deki işletmelere ve TL'ye uygundur, belgeleri Türkçedir. Stripe Türkiye'de standart işletme hesabı sunmaz.
+  - **Oturum kapatma:** iyzico belgelerinde açık ödeme formunu kapatan bir işlem bulunamadı. `CancelPayment` gelince oturum Payment tarafında kapatılır (session ucu `404`); form açık kaldığı için gelebilecek geç ödeme iade edilir.
+  - **Alıcı bilgisi:** iyzico ad, kimlik no ve adres ister. Sandbox'ta sabit test bilgisi gönderilir, `CreatePayment` değişmez. Gerçek satışta bu bilgilerin kullanıcıdan alınması gerekir.
 - Outbox kullanılır (MSG-02).
 - `PaymentFailed` yalnızca ödeme oturumu kesin olarak başarısız olduğunda veya kapandığında gönderilir; reddedilen tek kart denemesi için gönderilmez.
 - Order, `POST /orders` sırasında token'daki `email` değerini siparişe kaydeder; `OrderCompleted.email` buradan gelir. İade için `paymentId` de saklanır.
