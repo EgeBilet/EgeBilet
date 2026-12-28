@@ -27,6 +27,8 @@ class ServiceUnavailableTests {
 		}
 		// Bağlantıyı kabul eder ama hiç yanıt vermez.
 		ServerSocket silentService = new ServerSocket(0);
+		String identity = FakeServices.start("identity");
+		registry.add("IDENTITY_SERVICE_URL", () -> identity);
 		registry.add("EVENT_SERVICE_URL", () -> "http://localhost:" + closedPort);
 		registry.add("ORDER_SERVICE_URL", () -> "http://localhost:" + silentService.getLocalPort());
 	}
@@ -44,6 +46,7 @@ class ServiceUnavailableTests {
 	private void expectServiceUnavailable(String path) {
 		client.get()
 			.uri(path)
+			.header("Authorization", "Bearer " + FakeServices.validToken())
 			.exchange()
 			.expectStatus()
 			.isEqualTo(503)
