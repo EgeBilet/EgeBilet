@@ -66,6 +66,16 @@ class SecurityConfigTests {
 	}
 
 	@Test
+	void suresiDolmusToken401() throws Exception {
+		expect401(token(KEY, "ORGANIZER", Instant.now().minus(Duration.ofHours(2))));
+	}
+
+	@Test
+	void baskaAnahtarlaImzalanmisToken401() throws Exception {
+		expect401(token(newKey(), "ORGANIZER", Instant.now()));
+	}
+
+	@Test
 	void rolEksikse403() throws Exception {
 		call(HttpMethod.POST, "/api/v1/events", token(KEY, "USER", Instant.now())).andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("FORBIDDEN"))
