@@ -3,3 +3,7 @@
 
 # macOS
 .DS_Store
+
+# Yerel başlatma betiği ve logları
+/baslat.sh
+/.dev-logs/

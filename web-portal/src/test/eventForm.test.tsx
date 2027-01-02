@@ -9,13 +9,22 @@ const createEvent = vi.hoisted(() => vi.fn());
 vi.mock('../api/endpoints', () => ({ api: { createEvent } }));
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pickDate = (value: string) => {
+  const input = screen.getByLabelText('Tarih ve saat');
+  fireEvent.mouseDown(input);
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+};
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Etkinliği oluştur' }));
 const fill = () => {
   type('Etkinlik adı', '  Kordon Caz Gecesi ');
-  type('Tarih ve saat', '2099-01-15T20:00');
+  pickDate('15.01.2099 20:00');
   type('Mekân', 'Kordon Sahnesi, İzmir');
   type('Açıklama', 'Açık hava caz konseri');
 };
+
+// Ant Design açılır paneli ResizeObserver ister; jsdom'da yok.
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);

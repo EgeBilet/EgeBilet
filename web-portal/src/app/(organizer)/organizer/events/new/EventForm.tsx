@@ -1,11 +1,13 @@
 'use client';
 
+import type { Dayjs } from 'dayjs';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api } from '../../../../../api/endpoints';
 import { Alert } from '../../../../../components/Alert';
 import { Button } from '../../../../../components/Button';
 import { Card } from '../../../../../components/Card';
+import { DateTimeField } from '../../../../../components/DateTimeField';
 import { ErrorAlert } from '../../../../../components/ErrorAlert';
 import { Field } from '../../../../../components/Field';
 import { TextAreaField } from '../../../../../components/TextAreaField';
@@ -20,13 +22,14 @@ export function EventForm() {
   const [submitError, setSubmitError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [createdTitle, setCreatedTitle] = useState<string | null>(null);
+  const [startsAt, setStartsAt] = useState<Dayjs | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const text = (name: string) => String(data.get(name)).trim();
-    const values = { title: text('title'), startsAt: text('startsAt'), venue: text('venue'), description: text('description') };
+    const values = { title: text('title'), startsAt: startsAt?.format('YYYY-MM-DDTHH:mm') ?? '', venue: text('venue'), description: text('description') };
 
     const invalid = validateEvent(values);
     setErrors(invalid);
@@ -41,6 +44,7 @@ export function EventForm() {
     try {
       await api.createEvent({ ...values, startsAt: parseIstanbul(values.startsAt).toISOString() });
       setCreatedTitle(values.title);
+      setStartsAt(null);
     } catch (error) {
       setSubmitError(error);
     } finally {
@@ -72,7 +76,16 @@ export function EventForm() {
       <form className="form" onSubmit={handleSubmit} onChange={clearError} noValidate>
         <Field label="Etkinlik adı" name="title" placeholder="Kordon Caz Gecesi" maxLength={MAX_LENGTH} required error={errors.title} />
         <div className="form__row">
-          <Field label="Tarih ve saat" name="startsAt" type="datetime-local" max="9999-12-31T23:59" required error={errors.startsAt} />
+          <DateTimeField
+            label="Tarih ve saat"
+            name="startsAt"
+            value={startsAt}
+            error={errors.startsAt}
+            onChange={(value) => {
+              setStartsAt(value);
+              setErrors((current) => ({ ...current, startsAt: undefined }));
+            }}
+          />
           <Field label="Mekân" name="venue" placeholder="Kordon Sahnesi, İzmir" maxLength={MAX_LENGTH} required error={errors.venue} />
         </div>
         <TextAreaField label="Açıklama" name="description" placeholder="Açık hava caz konseri" rows={4} required error={errors.description} />

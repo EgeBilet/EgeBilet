@@ -8,6 +8,8 @@ import EventListPage from '../app/page';
 
 const api = vi.hoisted(() => ({ listEvents: vi.fn(), getEvent: vi.fn(), listTicketTypes: vi.fn() }));
 vi.mock('../api/endpoints', () => ({ api }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: null }) }));
 
 const event = { id: 'e-1', title: 'Kordon Caz Gecesi', startsAt: '2027-01-15T17:00:00Z', venue: 'Kordon', description: 'Açık hava.' };
 const type = (id: string, available: number, price = 15050): TicketType => ({ id, name: `Tür ${id}`, price, currency: 'TRY', available });
