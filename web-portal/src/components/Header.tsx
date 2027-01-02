@@ -16,7 +16,7 @@ export function Header() {
   const links = !session
     ? [['/', 'Etkinlikler'], ['/login', 'Giriş yap'], ['/register', 'Kayıt ol']]
     : session.role === 'ORGANIZER'
-      ? [['/', 'Etkinlikler'], ['/organizer/events/new', 'Etkinlik ekle']]
+      ? [['/', 'Etkinlikler'], ['/organizer/events', 'Etkinliklerim'], ['/organizer/events/new', 'Etkinlik ekle']]
       : [['/', 'Etkinlikler'], ['/tickets', 'Biletlerim']];
 
   return (
