@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse, passthrough } from 'msw';
-import type { Credentials, NewEvent, NewTicketType, Role } from '../api/types';
+import type { Credentials, NewEvent, NewTicketType, OrderReason, Role } from '../api/types';
 import { decodeSession } from '../auth/token';
 import { db, save, type MockOrder } from './db';
 import { mockToken } from './token';
@@ -24,24 +24,41 @@ function authorize(request: Request, role?: Role) {
 
 /**
  * Siparişi zamana göre ilerletir: 2 sn sonra AWAITING_PAYMENT; ödeme adresi alındıktan 5 sn sonra COMPLETED.
- * Hata yolu denemek için: adet 10 → ödeme başarısız, tükenmiş bilet → SOLD_OUT.
+ * Hata yolları: adet 10 → ödeme başarısız, adet 9 → bilet verilemez ve iade edilir,
+ * adet 8 → 70 sn PENDING kalıp TIMEOUT, tükenmiş bilet → SOLD_OUT, 10 dk ödeme yok → süre doldu.
  */
 function advance(order: MockOrder) {
   const type = db.ticketTypes.find((t) => t.id === order.ticketTypeId)!;
   const age = Date.now() - order.createdAt;
-  if (order.status === 'PENDING' && age > 2000) {
-    if (type.available < order.quantity) Object.assign(order, { status: 'CANCELLED', reason: 'SOLD_OUT' });
-    else {
-      type.available -= order.quantity;
-      order.status = 'AWAITING_PAYMENT';
+  const sincePayment = order.paymentStartedAt ? Date.now() - order.paymentStartedAt : 0;
+  const cancel = (reason: OrderReason) => Object.assign(order, { status: 'CANCELLED', reason });
+  const release = () => (type.available += order.quantity);
+
+  if (order.status === 'PENDING') {
+    if (order.quantity === 8) {
+      if (age > 70_000) cancel('TIMEOUT');
+    } else if (age > 2000) {
+      if (type.available < order.quantity) cancel('SOLD_OUT');
+      else {
+        type.available -= order.quantity;
+        order.status = 'AWAITING_PAYMENT';
+      }
     }
   } else if (order.status === 'AWAITING_PAYMENT') {
-    const paid = order.paymentStartedAt && Date.now() - order.paymentStartedAt > 5000;
-    const expired = age > 10 * 60_000;
-    if (paid && order.quantity === 10) Object.assign(order, { status: 'CANCELLED', reason: 'PAYMENT_FAILED' });
-    else if (paid) order.status = 'COMPLETED';
-    else if (expired) Object.assign(order, { status: 'CANCELLED', reason: 'RESERVATION_EXPIRED' });
-    if ((paid && order.quantity === 10) || (!paid && expired)) type.available += order.quantity;
+    if (sincePayment > 5000) {
+      if (order.quantity === 10) {
+        cancel('PAYMENT_FAILED');
+        release();
+      } else order.status = order.quantity === 9 ? 'PAID' : 'COMPLETED';
+    } else if (!order.paymentStartedAt && age > 10 * 60_000) {
+      cancel('RESERVATION_EXPIRED');
+      release();
+    }
+  } else if (order.status === 'PAID' && sincePayment > 9000) {
+    Object.assign(order, { status: 'REFUND_PENDING', reason: 'TICKET_UNAVAILABLE' });
+  } else if (order.status === 'REFUND_PENDING' && sincePayment > 14_000) {
+    order.status = 'REFUNDED';
+    release();
   }
   save();
 }
@@ -143,7 +160,7 @@ export const handlers = [
     if (found.error) return found.error;
     const { orderId, status, reason, ticketTypeId, quantity, createdAt } = found.order;
     const type = db.ticketTypes.find((t) => t.id === ticketTypeId)!;
-    const reserved = status !== 'PENDING' && reason !== 'SOLD_OUT';
+    const reserved = status !== 'PENDING' && reason !== 'SOLD_OUT' && reason !== 'TIMEOUT';
     return HttpResponse.json({
       orderId,
       status,

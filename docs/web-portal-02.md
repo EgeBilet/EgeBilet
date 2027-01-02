@@ -68,7 +68,7 @@ GATEWAY_URL=http://localhost:8080
 | `/events/{id}` | açık | Detay ve bilet türleri (WEB-04); [backend bekleyenler](#backend-gelince-güncellenecekler-web-04) |
 | `/login` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
 | `/register` | açık | Hazır, API'ye bağlı ([web-portal-03.md](web-portal-03.md)) |
-| `/orders/{id}` | `USER` | WEB-05 (ödeme ve sonuç aynı adres) |
+| `/orders/{id}` | `USER` | Sipariş, ödeme ve sonuç aynı adres (WEB-05); mock ile hazır, [backend bekleyenler](#backend-gelince-güncellenecekler-web-05) |
 | `/tickets` | `USER` | WEB-06 |
 | `/organizer/events/new` | `ORGANIZER` | Hazır |
 | `/organizer/events/{id}/ticket-types` | `ORGANIZER` | ORG-02 |
@@ -84,7 +84,33 @@ TCK-03 birleşince:
 - [ ] Bilet türleri, fiyat ve kalan adet gerçek serviste doğrulanır.
 - [ ] Tükendi hali gerçek serviste denenir.
 - [ ] Yeni etkinlikte "hazırlanıyor" halinin süresine bakılır; 15 saniye yetmiyorsa deneme sınırı artırılır.
-- [ ] "Satın al" butonu sipariş ucuna bağlanır (WEB-05, ORD-02 gerekir).
+- [x] "Satın al" butonu sipariş ucuna bağlandı (WEB-05; gerçek order-service ile denenmedi).
+
+## Backend gelince güncellenecekler (WEB-05)
+
+Satın alma, ödeme ve sonuç ekranları order-service (ORD-02) ve payment-service (PAY-03) `main`'de yokken sözleşmeye göre yazıldı; yalnızca mock ile denendi.
+
+Ekranlar uçları `src/api/endpoints.ts` üzerinden çağırır; gerçek servise geçmek için kod değil ayar değişir: `web-portal/.env.local` içinde `NEXT_PUBLIC_USE_MOCKS=false`. Bu ayar tüm uçları birlikte gerçek gateway'e yönlendirir.
+
+Kuralların yeri:
+
+| Kural | Dosya |
+| --- | --- |
+| Sorgu aralığı, duran durumlar, `reason` metinleri | `src/app/(user)/orders/[orderId]/orderRules.ts` |
+| Ödeme oturumu, yeniden deneme, geri sayım | `src/app/(user)/orders/[orderId]/PaymentBox.tsx` |
+| `Idempotency-Key`, satın al butonu | `src/app/events/[eventId]/TicketPanel.tsx` |
+
+Servisler birleşince:
+
+- [ ] `POST /orders` `202` ve aynı `Idempotency-Key` ile aynı siparişin döndüğü doğrulanır.
+- [ ] `GET /orders/{id}` alanları doğrulanır; `PENDING` iken `amount`, `eventTitle`, `expiresAt` boş (`null`) beklenir.
+- [ ] Başkasının siparişi `403`, olmayan sipariş `404` dönüyor mu bakılır.
+- [ ] Ödeme oturumu hazır değilken `404` döndüğü ve 5 denemenin (yaklaşık 10 saniye) yettiği doğrulanır.
+- [ ] **Sahte sağlayıcı web'e dönmüyor** (Kağan): ödeme sonrası kendi sayfasında kalıyor; sözleşme `/orders/{id}` adresine dönülmesini ister.
+- [ ] **iyzico dönüşü denenir:** dönüş adresine `POST` gelebilir; Next sayfasının bunu karşıladığı sandbox'ta doğrulanır.
+- [ ] Başarısız, süre doldu ve iade halleri gerçek akışta denenir.
+
+Bilinen sınır: sorgu `CANCELLED` durumunda durur. Süre dolduktan sonra ödeme alınırsa iade, ancak "Durumu yenile" veya sayfa yenilemeyle görünür.
 
 ## Yeni ekran yazarken
 
@@ -112,6 +138,14 @@ const { data, error } = usePolling(`order:${id}`, (signal) => api.getOrder(id, s
 
 ## Mock senaryoları
 
-Sipariş 2 saniyede `AWAITING_PAYMENT` olur; ödeme adresi alındıktan 5 saniye sonra `COMPLETED`.
-Adet 10 ödeme başarısız, `t-3` bilet türü tükendi senaryosudur.
-Mock verisi sekme kapanana kadar saklanır. Satın alma ekranları henüz olmadığı için bu senaryolar WEB-05'te kullanılacak.
+Sipariş 2 saniyede `AWAITING_PAYMENT` olur; "Ödemeye devam et" sonrası 5 saniyede `COMPLETED`.
+
+| Deneme | Sonuç |
+| --- | --- |
+| Adet 10 | Ödeme başarısız |
+| Adet 9 | Bilet verilemez: `PAID` → `REFUND_PENDING` → `REFUNDED` |
+| Adet 8 | 70 saniye `PENDING` ("işlem sürüyor"), sonra `TIMEOUT` |
+| `t-3` bilet türü | Tükendi (buton kapalı) |
+| 10 dakika ödememek | Süre doldu |
+
+Mock verisi sekme kapanana kadar saklanır. Satın almayı mock ile denemek için `web-portal/.env.local` içinde `NEXT_PUBLIC_USE_MOCKS=true` ve `NEXT_PUBLIC_AUTH_SOURCE=mock` olmalıdır.

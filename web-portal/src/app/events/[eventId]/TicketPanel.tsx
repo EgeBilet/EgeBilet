@@ -1,9 +1,12 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { api } from '../../../api/endpoints';
 import { usePolling } from '../../../api/usePolling';
 import type { TicketType } from '../../../api/types';
+import { useAuth } from '../../../auth/AuthContext';
+import { loginPath } from '../../../auth/redirect';
 import { Alert } from '../../../components/Alert';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -63,12 +66,12 @@ export function TicketPanel({ eventId }: { eventId: string }) {
         </>
       )}
       {data?.length === 0 && <p className="muted">Bu etkinlik için henüz bilet satışı açılmadı.</p>}
-      {!!data?.length && <TicketSelection types={data} />}
+      {!!data?.length && <TicketSelection eventId={eventId} types={data} />}
     </Card>
   );
 }
 
-function TicketSelection({ types }: { types: TicketType[] }) {
+function TicketSelection({ eventId, types }: { eventId: string; types: TicketType[] }) {
   const inStock = types.filter((type) => type.available > 0);
   const [selectedId, setSelectedId] = useState(inStock[0]?.id);
   const [quantity, setQuantity] = useState('1');
@@ -120,9 +123,52 @@ function TicketSelection({ types }: { types: TicketType[] }) {
           </p>
         </>
       )}
-      {/* Sipariş oluşturma WEB-05'te bağlanacak. */}
-      <Button block disabled>{soldOut ? 'Tükendi' : 'Satın al'}</Button>
-      {!soldOut && <p className="muted ticket-note">Satın alma yakında açılacak.</p>}
+      {soldOut ? (
+        <Button block disabled>Tükendi</Button>
+      ) : (
+        <BuyButton eventId={eventId} ticketTypeId={selected?.id} quantity={count} valid={valid} />
+      )}
+    </>
+  );
+}
+
+function BuyButton({ eventId, ticketTypeId, quantity, valid }: { eventId: string; ticketTypeId?: string; quantity: number; valid: boolean }) {
+  const { session } = useAuth();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  // Aynı seçim yeniden denenirse aynı anahtar gider; sunucu ikinci sipariş açmaz.
+  const attempt = useRef<{ selection: string; key: string }>(undefined);
+  const organizer = session?.role === 'ORGANIZER';
+
+  async function buy() {
+    if (!ticketTypeId) return;
+    if (!session) {
+      router.push(loginPath(`/events/${eventId}`));
+      return;
+    }
+    const selection = `${ticketTypeId}:${quantity}`;
+    if (attempt.current?.selection !== selection) attempt.current = { selection, key: crypto.randomUUID() };
+    setBusy(true);
+    setError(null);
+    try {
+      const { orderId } = await api.createOrder({ ticketTypeId, quantity }, attempt.current.key);
+      attempt.current = undefined;
+      router.push(`/orders/${orderId}`);
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <ErrorAlert error={error} />
+      <Button block busy={busy} disabled={session === undefined || organizer || !ticketTypeId || !valid} onClick={buy}>
+        {busy ? 'Sipariş oluşturuluyor…' : 'Satın al'}
+      </Button>
+      {organizer && <p className="muted ticket-note">Organizatör hesabıyla bilet alınamaz.</p>}
+      {session === null && <p className="muted ticket-note">Satın almak için giriş yapman istenecek.</p>}
     </>
   );
 }

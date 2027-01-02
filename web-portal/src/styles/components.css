@@ -232,3 +232,10 @@ textarea.field__input { padding: 12px 14px; resize: vertical; }
   .date-time-popup .ant-picker-time-panel .ant-picker-content { height: 132px; }
   .date-time-popup .ant-picker-date-panel .ant-picker-body { padding: 4px 8px; }
 }
+
+/* Sipariş (WEB-05) */
+.order { overflow-wrap: anywhere; }
+.order__summary { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.order__summary div, .order__remaining { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.order__summary dd { margin: 0; font-weight: 700; text-align: right; }
+.order__remaining strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }

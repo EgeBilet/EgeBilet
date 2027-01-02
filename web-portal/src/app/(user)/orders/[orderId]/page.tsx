@@ -1,5 +1,6 @@
-import { Placeholder } from '../../../../components/Placeholder';
+import { OrderView } from './OrderView';
 
-export default function Page() {
-  return <Placeholder title="Sipariş" />;
+export default async function Page({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
+  return <OrderView key={orderId} orderId={orderId} />;
 }
