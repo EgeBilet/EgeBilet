@@ -220,3 +220,15 @@ textarea.field__input { padding: 12px 14px; resize: vertical; }
 @media (min-width: 1024px) {
   .detail { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
 }
+
+/* Tarih seçici: dar ekranda saat sütunları takvimin altına iner, yoksa panel ekrandan taşar. */
+@media (max-width: 480px) {
+  .date-time-popup .ant-picker-datetime-panel { flex-direction: column; }
+  .date-time-popup .ant-picker-time-panel { width: 100%; border-inline-start: 0; }
+  .date-time-popup .ant-picker-date-panel { width: min(300px, 100vw - 32px); }
+  .date-time-popup .ant-picker-date-panel .ant-picker-content { width: 100%; }
+  .date-time-popup .ant-picker-content { justify-content: center; }
+  .date-time-popup .ant-picker-time-panel-column { flex: 1; }
+  .date-time-popup .ant-picker-time-panel .ant-picker-content { height: 132px; }
+  .date-time-popup .ant-picker-date-panel .ant-picker-body { padding: 4px 8px; }
+}

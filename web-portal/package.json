@@ -12,7 +12,10 @@
     "lint": "oxlint --deny-warnings"
   },
   "dependencies": {
+    "@ant-design/nextjs-registry": "^1.3.0",
     "@fontsource/inter": "^5.3.2",
+    "antd": "^6.7.4",
+    "dayjs": "^1.11.23",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
